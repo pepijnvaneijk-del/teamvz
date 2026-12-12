@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Beveiliging: de toolkit haalt niets van internet en stuurt niets weg. Deze regel dwingt dat af,
+     zodat eventueel binnengesmokkelde code geen gegevens naar buiten kan sturen. Iets externs
+     toevoegen (lettertype, bibliotheek, online koppeling)? Dan moet deze regel worden aangepast. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Teamvoorzitter Toolkit</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23292524'/><g stroke='%23f59e0b' stroke-width='4.5' stroke-linecap='round' fill='none'><line x1='50' y1='26' x2='50' y2='74'/><line x1='22' y1='36' x2='78' y2='36'/><line x1='22' y1='36' x2='22' y2='44'/><line x1='78' y1='36' x2='78' y2='44'/><path d='M12 44 A10 10 0 0 0 32 44'/><path d='M68 44 A10 10 0 0 0 88 44'/><line x1='38' y1='76' x2='62' y2='76'/></g><circle cx='50' cy='24' r='5.5' fill='%23f59e0b'/></svg>">
 <style>
@@ -1348,8 +1353,11 @@
 // ================================================================
 // VERSIE & CHANGELOG
 // ================================================================
-const TOOLKIT_VERSIE = '2026.11.3';
+const TOOLKIT_VERSIE = '2026.12.1';
 const TOOLKIT_CHANGELOG = [
+  { versie: '2026.12.1', datum: 'december 2026', releasedatum: '12-12-2026', items: [
+    '<strong>Beter beveiligd:</strong> een databestand of backup dat buiten de toolkit is gewijzigd en ongeldige interne kenmerken bevat, wordt niet meer ingelezen (je krijgt een melding en je gegevens blijven ongewijzigd). Daarnaast kan de toolkit geen gegevens meer naar internet sturen. Voor normaal gebruik verandert er niets',
+  ]},
   { versie: '2026.11.3', datum: 'november 2026', releasedatum: '04-11-2026', items: [
     '<strong>Afwezigheid telt vooruit mee:</strong> wie in de komende maanden langer dan een week afwezig is, krijgt nu al naar verhouding minder zaken, want toegedeelde zaken moeten in die tijd gedaan worden. Verleng je een afwezigheid, dan stijgt de werklast van die rechter meteen en gaat het advies eerst naar anderen. Hoe ver vooruit de toolkit kijkt (standaard 5 maanden) stel je in onder Instellingen → Vooruitblik afwezigheid',
     'Pt/eFTE op het tabblad Team rekent nu met de beschikbare tijd (🏖 = er is afwezigheid in de vooruitblik). Bij de afwezigheidsperiodes staat wat de afwezigheid op dit moment doet',
@@ -8189,6 +8197,8 @@ async function _autoBackupHerstelDoen(datum) {
   if (!json) { uMelding('Backup niet gevonden.', 'fout'); return; }
   let data;
   try { data = JSON.parse(json); } catch(e) { uMelding('Backup kon niet worden gelezen: ' + wvEsc(e.message), 'fout'); return; }
+  const idFout = stateIdFout(data);
+  if (idFout) { uMelding('Backup niet hersteld: ' + wvEsc(idFout) + '.', 'fout'); return; }
   const behouden = uHerstelBackup(data);
   await fileSave();
   hideFileOverlay();
@@ -8286,7 +8296,37 @@ function stateSerialize() {
   };
 }
 
+// Beveiliging: interne kenmerken (id, rechter_id, …) maakt de toolkit zelf aan en worden zonder
+// escaping in HTML en onclick-handlers gezet. Een buiten de toolkit gewijzigd bestand met
+// andere tekens zou zo code kunnen uitvoeren; zo'n bestand wordt daarom niet ingelezen.
+// Geeft '' als alles in orde is, anders een omschrijving van het probleem.
+const _STATE_ID_VEILIG = /^[A-Za-z0-9_-]*$/;
+const _STATE_ID_SLEUTEL = /^id$|_id$|[a-z]Id$|_ids$|[a-z]Ids$/;
+function stateIdFout(data) {
+  if (!data || typeof data !== 'object') return '';
+  let fout = '';
+  const okId = v => v == null || typeof v === 'number' || (typeof v === 'string' && _STATE_ID_VEILIG.test(v));
+  const loop = (v, pad, idVeld) => {
+    if (fout) return;
+    if (Array.isArray(v)) { v.forEach(x => loop(x, pad, idVeld)); return; }
+    if (v && typeof v === 'object') {
+      for (const k of Object.keys(v)) loop(v[k], pad ? pad + '.' + k : k, _STATE_ID_SLEUTEL.test(k));
+      return;
+    }
+    if (idVeld && !okId(v)) fout = pad;
+  };
+  loop(data, '', false);
+  // Notities per rechter staan onder het id van de rechter als sleutel
+  if (!fout && data.rechternotities && typeof data.rechternotities === 'object') {
+    if (Object.keys(data.rechternotities).some(k => !_STATE_ID_VEILIG.test(k))) fout = 'rechternotities';
+  }
+  return fout ? 'het bestand bevat een ongeldig intern kenmerk (bij "' + fout + '"). Mogelijk is het buiten de toolkit gewijzigd; het is daarom niet ingelezen' : '';
+}
+
 function stateApply(data) {
+  // Eerst controleren, vóór er iets gereset wordt: bij een fout blijven de huidige gegevens staan
+  const idFout = stateIdFout(data);
+  if (idFout) throw new Error(idFout);
   // Reset naar defaults (zelfde set als de bestandslaad-reset). wpMededelingenSjablonen,
   // ovRechterNotities en de weekpost-state worden bewust niet gereset — die worden alleen
   // overschreven als het veld aanwezig is (behoud van bestaand gedrag).
@@ -8753,6 +8793,8 @@ async function fileHerstelBackup() {
     }
     const data = JSON.parse(text);
     if (!data.rechters && !data.personeelskaarten) { uMelding('Dit lijkt geen geldig backupbestand.', 'fout'); return; }
+    const idFout = stateIdFout(data);
+    if (idFout) { uMelding('Backup niet hersteld: ' + wvEsc(idFout) + '.', 'fout'); return; }
     uBevestig('Backup herstellen',
       'Alle huidige gegevens worden vervangen door de backup. <strong>Dit kan niet ongedaan worden gemaakt.</strong>',
       () => _fileHerstelBackupDoen(data), 'Herstellen');
