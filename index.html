@@ -1099,6 +1099,11 @@
           <div class="card-hint">Alle lopende MK-zaken op een rij: wie er voorzitter en lid is, en hoe lang de zaak al loopt (gerekend vanaf de datum van toedeling).</div>
           <div id="wv-mk-overzicht"></div>
         </div>
+        <div class="card">
+          <div class="card-title">Evenredige MK-verdeling</div>
+          <div class="card-hint">Naast de punten worden ook de MK's zelf naar evenredigheid verdeeld (naar eFTE en beschikbaarheid, zoals de punten). Een lid telt als 1 MK, de voorzitter als <span class="wv-mk-vz-telling-tekst"></span> MK (in te stellen bij Instellingen). Bij het toedelen van een MK adviseert de toolkit wie het meest achterloopt; wie op punten boven de marge zit, wordt overgeslagen.</div>
+          <div id="wv-mk-verdeling"></div>
+        </div>
       </div>
 
       <div class="wv-zpane" id="wv-zpane-archiveren" style="display:none;">
@@ -1164,10 +1169,12 @@
         </div>
       </div>
       <div class="card">
-        <div class="card-title">MK-voorzitter bonus</div>
-        <div class="card-hint">Extra punten voor de voorzitter van een meervoudige kamer, bovenop het zaakgewicht. Standaard: 0,5.</div>
-        <div style="max-width:160px;">
-          <div class="field"><label>Extra punten VZ</label><input type="number" id="wv-mk-vz-bonus" min="0" step="0.25" onchange="wvUpdateMkVzBonus(this.value)"></div>
+        <div class="card-title">MK-voorzitter</div>
+        <div class="card-hint">Extra punten voor de voorzitter van een meervoudige kamer, bovenop het zaakgewicht. Standaard: 0,5.<br>
+        Daarnaast worden de MK's zelf naar evenredigheid verdeeld: een lid telt als 1 MK, de voorzitter als het aantal hieronder. Standaard: 1,5.</div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+          <div class="field" style="max-width:160px;"><label>Extra punten VZ</label><input type="number" id="wv-mk-vz-bonus" min="0" step="0.25" onchange="wvUpdateMkVzBonus(this.value)"></div>
+          <div class="field" style="max-width:180px;"><label>VZ telt als … MK</label><input type="number" id="wv-mk-vz-telling" min="1" max="3" step="0.25" onchange="wvUpdateMkVzTelling(this.value)"></div>
         </div>
       </div>
       <div class="card">
@@ -1353,8 +1360,12 @@
 // ================================================================
 // VERSIE & CHANGELOG
 // ================================================================
-const TOOLKIT_VERSIE = '2026.12.1';
+const TOOLKIT_VERSIE = '2026.12.2';
 const TOOLKIT_CHANGELOG = [
+  { versie: '2026.12.2', datum: 'december 2026', releasedatum: '22-12-2026', items: [
+    '<strong>MK\'s evenredig verdeeld:</strong> naast de punten telt nu ook het aantal meervoudige kamers. Een lid telt als 1 MK, de voorzitter als 1,5 MK (instelbaar bij Instellingen → MK-voorzitter). Bij een MK adviseert de toolkit voor voorzitter én leden wie het meest achterloopt in MK\'s; wie op punten boven de marge zit, wordt overgeslagen',
+    'De ranglijst toont rechts het MK-verschil per rechter; onder Zaken → MK-overzicht staat een tabel met de evenredige MK-verdeling (voorzitter, lid, telling, aandeel, verschil)',
+  ]},
   { versie: '2026.12.1', datum: 'december 2026', releasedatum: '12-12-2026', items: [
     '<strong>Beter beveiligd:</strong> een databestand of backup dat buiten de toolkit is gewijzigd en ongeldige interne kenmerken bevat, wordt niet meer ingelezen (je krijgt een melding en je gegevens blijven ongewijzigd). Daarnaast kan de toolkit geen gegevens meer naar internet sturen. Voor normaal gebruik verandert er niets',
   ]},
@@ -3090,6 +3101,9 @@ let wvZakenPrullenbak    = [];
 let pkPrullenbak         = [];
 let wvGewichten        = { B: 1.0, C: 1.5, D: 2.0 };
 let wvMkVzBonus        = 0.5;
+// Evenredige MK-verdeling: een lid telt als 1 MK, de voorzitter als dit aantal
+const WV_MK_VZ_TELLING_STANDAARD = 1.5;
+let wvMkVzTelling      = WV_MK_VZ_TELLING_STANDAARD;
 let wvBelastingMarge   = 0.15;
 // Vooruitblik (maanden): afwezigheid in deze periode verkleint het eerlijke aandeel nu al,
 // omdat toegedeelde zaken in die tijd gedaan moeten worden. 0 = uit.
@@ -3130,6 +3144,7 @@ function wvOpslaan() {
   lsZet('teamvz_verdeelweken',     JSON.stringify(wvVerdeelweken));
   lsZet('teamvz_gewichten',        JSON.stringify(wvGewichten));
   lsZet('teamvz_mk_vz_bonus',     JSON.stringify(wvMkVzBonus));
+  lsZet('teamvz_mk_vz_telling',   JSON.stringify(wvMkVzTelling));
   lsZet('teamvz_belasting_marge', JSON.stringify(wvBelastingMarge));
   lsZet('teamvz_belasting_kleur', JSON.stringify({onder:wvKleurOnder,rond:wvKleurRond,boven:wvKleurBoven}));
   lsZet('teamvz_mk_leeftijd', JSON.stringify(wvMkLeeftijd));
@@ -3828,7 +3843,8 @@ function wvSetType(t) {
   wvRenderZaakSelectors();
 }
 
-function wvRechterOpties(selId, inclPlvRio=false, onlyHandel=false, aanbId=null, inclNN=false) {
+// mk = true: keuzelijst voor een plek in een MK — volgorde en vermelding volgen de MK-verdeling
+function wvRechterOpties(selId, inclPlvRio=false, onlyHandel=false, aanbId=null, inclNN=false, mk=false) {
   if (!wvRechters.length) return '<option value="">Geen rechters beschikbaar</option>';
   const regulier=wvRechters.filter(r=>wvIsRechterRol(r)&&(!onlyHandel||wvIsHandelRechter(r)||r.id===selId));
   const plvRio=wvRechters.filter(r=>r.rol==='rio'||r.rol==='plaatsvervanger');
@@ -3837,18 +3853,22 @@ function wvRechterOpties(selId, inclPlvRio=false, onlyHandel=false, aanbId=null,
   // symbool staat alleen bij rechters die boven de ingestelde belastingmarge zitten.
   const vd = wvHandelVerdeelData();
   const infoVoor = new Map((vd?.data || []).map(d => [d.r.id, d]));
+  const mkVoor = new Map(mk ? (wvMkVerdeelData()?.data || []).map(d => [d.r.id, d]) : []);
   const renderOpt=r=>{
     const efte=wvHandelEFte(r);
     const d=infoVoor.get(r.id);
     const overbelast=!!d&&wvBovenMarge(d);
-    const label=`${overbelast?'⚠ ':''}${r.naam}${wvIsAfwezig(r)?' (afwezig)':''} · eFTE ${efte.toFixed(2).replace('.',',')}`;
+    const m=mkVoor.get(r.id);
+    const mkTekst=m?` · MK ${Math.abs(m.verschil)<0.05?'±0':wvMkTekst(m.verschil).replace(' MK','')}`:'';
+    const label=`${overbelast?'⚠ ':''}${r.naam}${wvIsAfwezig(r)?' (afwezig)':''} · eFTE ${efte.toFixed(2).replace('.',',')}${mkTekst}`;
     return `<option value="${r.id}"${r.id===selId?' selected':''}>${wvEsc(label)}</option>`;
   };
   // Sorteer op verschil t.o.v. het eerlijke aandeel: meest achterlopend bovenaan
   // (zelfde volgorde als de ranglijst; onbekenden — bijv. de huidige rechter bij
   // bewerken die buiten het verdeelteam valt — onderaan)
   const relAchter = r => infoVoor.has(r.id) ? infoVoor.get(r.id).verschil : Infinity;
-  const sortedReg = [...regulier].sort((a, b) => relAchter(a) - relAchter(b));
+  const mkAchter  = r => mkVoor.has(r.id) ? mkVoor.get(r.id).verschil : Infinity;
+  const sortedReg = [...regulier].sort((a, b) => mk ? (mkAchter(a) - mkAchter(b)) || (relAchter(a) - relAchter(b)) : relAchter(a) - relAchter(b));
   let opts='<option value="">— kies rechter —</option>'+sortedReg.map(renderOpt).join('');
   if (inclPlvRio && (plvRio.length || mkKanton.length)) {
     opts+=`<option disabled>── ook inzetbaar voor MK ──</option>`;
@@ -3886,6 +3906,18 @@ function wvAanbevolenRechter(exclude=[]) {
 function wvAdviesRegel(r, rolLabel) {
   if (!r) return '';
   const vd = wvHandelVerdeelData();
+  const md = wvMkVerdeelData();
+  const m = md?.data.find(x => x.r.id === r.id);
+  if (m && rolLabel) {
+    // Plek in een MK: het advies volgt de MK-verdeling (punten bewaken alleen de marge)
+    const v = m.verschil;
+    const t = wvMkTekst(Math.abs(v), false);
+    const uitleg = v < -0.05 ? `loopt ${t} achter op de evenredige MK-verdeling`
+                 : v >  0.05 ? `staat er in MK's ondanks +${t} het gunstigst voor`
+                 : 'zit precies op de evenredige MK-verdeling';
+    const hint = wvAfwezigHint(r);
+    return `<div style="font-family:Arial,sans-serif;font-size:11px;color:#78716c;margin-top:4px;">💡 Advies ${rolLabel}: <strong>${wvEsc(r.naam)}</strong> — ${uitleg}${hint ? ` <span style="color:#b45309;">· ${wvEsc(hint)}</span>` : ''}</div>`;
+  }
   const d = vd?.data.find(x => x.r.id === r.id);
   if (!d) return '';
   const v = d.verschil;
@@ -3906,15 +3938,15 @@ function _wvRenderZaakSelectors() {
     const aanbevolen = wvAanbevolenRechter();
     el.innerHTML=`<div class="field" style="margin-bottom:14px;"><label>Rechter</label><select id="wv-sel-rechter" ${enterKey}>${wvRechterOpties(aanbevolen?.id, false, true)}</select>${wvAdviesRegel(aanbevolen, '')}</div>`;
   } else {
-    const r1 = wvAanbevolenRechter();
-    const r2 = wvAanbevolenRechter(r1 ? [r1.id] : []);
-    const r3 = r2 ? wvAanbevolenRechter([r1?.id, r2.id].filter(Boolean)) : null;
+    const r1 = wvAanbevolenMkRechter();
+    const r2 = wvAanbevolenMkRechter(r1 ? [r1.id] : []);
+    const r3 = r2 ? wvAanbevolenMkRechter([r1?.id, r2.id].filter(Boolean)) : null;
     el.innerHTML=`<div class="grid3" style="margin-bottom:2px;">
-      <div class="field"><label>Voorzitter <span class="badge b-vz">+${wvMkVzBonus} pt</span></label><select id="wv-sel-vz">${wvRechterOpties(r1?.id, false, true, null, true)}</select></div>
-      <div class="field"><label>Lid 1 <span style="color:#a8a29e;font-weight:normal;">(optioneel)</span></label><select id="wv-sel-l1">${wvRechterOpties(r2?.id, true, true, null, true)}</select></div>
-      <div class="field"><label>Lid 2 <span style="color:#a8a29e;font-weight:normal;">(optioneel)</span></label><select id="wv-sel-l2" ${enterKey}>${wvRechterOpties(r3?.id, true, true, null, true)}</select></div>
+      <div class="field"><label>Voorzitter <span class="badge b-vz">+${wvMkVzBonus} pt</span></label><select id="wv-sel-vz">${wvRechterOpties(r1?.id, false, true, null, true, true)}</select></div>
+      <div class="field"><label>Lid 1 <span style="color:#a8a29e;font-weight:normal;">(optioneel)</span></label><select id="wv-sel-l1">${wvRechterOpties(r2?.id, true, true, null, true, true)}</select></div>
+      <div class="field"><label>Lid 2 <span style="color:#a8a29e;font-weight:normal;">(optioneel)</span></label><select id="wv-sel-l2" ${enterKey}>${wvRechterOpties(r3?.id, true, true, null, true, true)}</select></div>
     </div>
-    <div style="margin-bottom:12px;">${wvAdviesRegel(r1, 'voorzitter')}</div>`;
+    <div style="margin-bottom:12px;">${wvAdviesRegel(r1, 'voorzitter')}${r2 ? wvAdviesRegel(r2, 'lid 1') : ''}${r3 ? wvAdviesRegel(r3, 'lid 2') : ''}</div>`;
   }
 }
 
@@ -4118,14 +4150,14 @@ function wvOmzetNaarMK(zid) {
 }
 
 function wvOmzetRij(z) {
-  const aanbL1 = wvAanbevolenRechter(z.rechter_id ? [z.rechter_id] : []);
-  const aanbL2 = wvAanbevolenRechter([z.rechter_id, aanbL1?.id].filter(Boolean));
+  const aanbL1 = wvAanbevolenMkRechter(z.rechter_id ? [z.rechter_id] : []);
+  const aanbL2 = wvAanbevolenMkRechter([z.rechter_id, aanbL1?.id].filter(Boolean));
   return `<tr><td colspan="6" style="padding:12px 16px;background:#fffbeb;border-left:3px solid #f59e0b;">
     <div style="font-family:Arial,sans-serif;font-size:12px;font-weight:700;margin-bottom:10px;">Omzetten naar meervoudige kamer</div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
-      <div class="field" style="margin:0;min-width:160px;"><label style="font-size:11px;">Voorzitter</label><select id="omzet-vz">${wvRechterOpties(z.rechter_id, false, true, null, true)}</select></div>
-      <div class="field" style="margin:0;min-width:160px;"><label style="font-size:11px;">Lid 1 <span style="color:#a8a29e;">(optioneel)</span></label><select id="omzet-l1"><option value="">— optioneel —</option>${wvRechterOpties(aanbL1?.id, true, true, null, true)}</select></div>
-      <div class="field" style="margin:0;min-width:160px;"><label style="font-size:11px;">Lid 2 <span style="color:#a8a29e;">(optioneel)</span></label><select id="omzet-l2"><option value="">— optioneel —</option>${wvRechterOpties(aanbL2?.id, true, true, null, true)}</select></div>
+      <div class="field" style="margin:0;min-width:160px;"><label style="font-size:11px;">Voorzitter</label><select id="omzet-vz">${wvRechterOpties(z.rechter_id, false, true, null, true, true)}</select></div>
+      <div class="field" style="margin:0;min-width:160px;"><label style="font-size:11px;">Lid 1 <span style="color:#a8a29e;">(optioneel)</span></label><select id="omzet-l1"><option value="">— optioneel —</option>${wvRechterOpties(aanbL1?.id, true, true, null, true, true)}</select></div>
+      <div class="field" style="margin:0;min-width:160px;"><label style="font-size:11px;">Lid 2 <span style="color:#a8a29e;">(optioneel)</span></label><select id="omzet-l2"><option value="">— optioneel —</option>${wvRechterOpties(aanbL2?.id, true, true, null, true, true)}</select></div>
       <button class="btn btn-primary" style="margin-top:auto;" onclick="wvBevestigOmzetting('${z.id}')">✓ Omzetten</button>
       <button class="btn btn-ghost" style="margin-top:auto;" onclick="wvOmzettenId=null;wvRenderZakenLijst()">✕</button>
     </div>
@@ -4311,11 +4343,11 @@ function wvEditRij(z) {
     </div>
     <div id="edit-sel-mk" style="display:${type==='MK'?'grid':'none'};grid-template-columns:1fr 1fr 1fr;gap:8px;">
       <div><label>Voorzitter <span class="badge b-vz">+${wvMkVzBonus} pt</span></label>
-        <select id="edit-sel-vz">${wvRechterOpties(z.vz_id, false, true, wvAanbevolenRechter()?.id, true)}</select></div>
+        <select id="edit-sel-vz">${wvRechterOpties(z.vz_id, false, true, null, true, true)}</select></div>
       <div><label>Lid 1</label>
-        <select id="edit-sel-l1">${wvRechterOpties(z.l1_id, true, true, null, true)}</select></div>
+        <select id="edit-sel-l1">${wvRechterOpties(z.l1_id, true, true, null, true, true)}</select></div>
       <div><label>Lid 2</label>
-        <select id="edit-sel-l2" ${_enter}>${wvRechterOpties(z.l2_id, true, true, null, true)}</select></div>
+        <select id="edit-sel-l2" ${_enter}>${wvRechterOpties(z.l2_id, true, true, null, true, true)}</select></div>
     </div>
     <div class="field" style="margin-top:8px;margin-bottom:4px;">
       <label style="font-size:11px;color:#78716c;">Notitie (optioneel)</label>
@@ -5003,6 +5035,8 @@ function wvRenderGewichtenInputs() {
   });
   const bonusEl = document.getElementById('wv-mk-vz-bonus');
   if (bonusEl) bonusEl.value = wvMkVzBonus;
+  const tellingEl = document.getElementById('wv-mk-vz-telling');
+  if (tellingEl) tellingEl.value = wvMkVzTelling;
   const margeEl = document.getElementById('wv-belasting-marge');
   if (margeEl) margeEl.value = Math.round(wvBelastingMarge * 100);
   const vbEl = document.getElementById('wv-vooruitblik');
@@ -5013,6 +5047,15 @@ function wvRenderGewichtenInputs() {
   if (kleurRondEl) kleurRondEl.value = wvKleurRond;
   const kleurBovenEl = document.getElementById('wv-kleur-boven');
   if (kleurBovenEl) kleurBovenEl.value = wvKleurBoven;
+}
+
+function wvUpdateMkVzTelling(val) {
+  const v = parseFloat(String(val).replace(',', '.'));
+  wvMkVzTelling = Math.min(3, Math.max(1, isNaN(v) ? WV_MK_VZ_TELLING_STANDAARD : v));
+  const el = document.getElementById('wv-mk-vz-telling'); if (el) el.value = wvMkVzTelling;
+  uLog('instelling-gewijzigd', { instelling: 'mk-vz-telling' });
+  wvOpslaan();
+  wvRenderVerdelen(); wvRenderInzicht(); wvRenderMkOverzicht();
 }
 
 function wvUpdateMkVzBonus(val) {
@@ -5406,7 +5449,35 @@ function wvMkKleurPaneelWaarden() {
   }
 }
 
+function wvRenderMkVerdeling() {
+  const el = document.getElementById('wv-mk-verdeling'); if (!el) return;
+  document.querySelectorAll('.wv-mk-vz-telling-tekst').forEach(s => s.textContent = String(wvMkVzTelling).replace('.', ','));
+  const md = wvMkVerdeelData();
+  if (!md) { el.innerHTML = '<div class="leeg">Er zijn minstens twee handelsrechters nodig voor een verdeling.</div>'; return; }
+  if (!md.totPt) { el.innerHTML = '<div class="leeg">Er lopen nog geen MK-zaken met teamleden.</div>'; return; }
+  const getal = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+  const rijen = md.data.map(m => {
+    const st = wvMkMargeStatus(m);
+    const kl = st === 'onder' ? wvKleurOnder : st === 'boven' ? wvKleurBoven : '#78716c';
+    const bg = st === 'onder' ? '#f0fdf4' : st === 'boven' ? '#fef2f2' : '';
+    const rol = wvMkRollenVoor(m.r.id);
+    const v = Math.abs(m.verschil) < 0.05 ? '±0' : wvMkTekst(m.verschil).replace(' MK', '');
+    return `<tr${bg ? ` style="background:${bg};"` : ''}>
+      <td><strong>${wvEsc(m.r.naam)}</strong>${m.afwezig ? ' <span style="color:#a8a29e;font-size:11px;">(afwezig)</span>' : ''}</td>
+      <td style="text-align:right;">${m.eFte.toFixed(2).replace('.', ',')}</td>
+      <td style="text-align:right;">${rol.vz}</td>
+      <td style="text-align:right;">${rol.lid}</td>
+      <td style="text-align:right;">${getal(m.huidig)}</td>
+      <td style="text-align:right;">${getal(m.normaal)}</td>
+      <td style="text-align:right;font-weight:700;color:${kl};">${v}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `<table class="zaken-tabel" id="wv-mk-verdeling-tabel"><thead><tr><th>Rechter</th><th style="text-align:right;">eFTE</th><th style="text-align:right;">Voorzitter</th><th style="text-align:right;">Lid</th><th style="text-align:right;">Telling</th><th style="text-align:right;">Evenredig</th><th style="text-align:right;">Verschil</th></tr></thead><tbody>${rijen}</tbody></table>
+    <div style="font-family:Arial,sans-serif;font-size:11px;color:#a8a29e;margin-top:6px;">Telling = voorzitter × ${String(wvMkVzTelling).replace('.', ',')} + lid × 1, alleen lopende handelszaken. Negatief = loopt achter (komt eerder in aanmerking).</div>`;
+}
+
 function wvRenderMkOverzicht() {
+  wvVerdeelCacheTijdens(wvRenderMkVerdeling);
   const el = document.getElementById('wv-mk-overzicht'); if (!el) return;
   const alleMk = wvZaken.filter(z => z.type === 'MK' && !z.afgehandeld);
   // Rechterkeuze: alleen teamleden die in minstens één lopende MK zitten
@@ -5973,11 +6044,11 @@ function wvRenderVerdeelStatus() {
 // Tijdens één render (startscherm, rechterkeuze) wordt de verdeling vaak meerdere keren
 // opgevraagd; binnen wvVerdeelCacheTijdens wordt ze één keer berekend. Buiten zo'n render
 // altijd vers, zodat een wijziging nooit een verouderd resultaat oplevert.
-let _vdCache, _vdCacheDiepte = 0;
+let _vdCache, _mkCache, _vdCacheDiepte = 0;
 function wvVerdeelCacheTijdens(fn) {
   _vdCacheDiepte++;
   try { return fn(); }
-  finally { if (--_vdCacheDiepte === 0) _vdCache = undefined; }
+  finally { if (--_vdCacheDiepte === 0) { _vdCache = undefined; _mkCache = undefined; } }
 }
 function wvHandelVerdeelData() {
   if (_vdCacheDiepte && _vdCache !== undefined) return _vdCache;
@@ -6012,6 +6083,85 @@ function wvMargeStatus(d) {
   return d.verschil > marge ? 'boven' : d.verschil < -marge ? 'onder' : '';
 }
 function wvBovenMarge(d) { return wvMargeStatus(d) === 'boven'; }
+
+// ── Evenredige MK-verdeling ──────────────────────────────────────
+// Naast de punten moeten ook de meervoudige kamers zelf naar evenredigheid worden verdeeld.
+// Telling per lopende handels-MK: lid = 1, voorzitter = wvMkVzTelling (standaard 1,5).
+// Zelfde rekensom (eFTE, afwezigheid, vooruitblik) en hetzelfde team als de punten.
+function zaakMkTellingVoor(z, rid) {
+  if (!rid || z.type !== 'MK' || z.afgehandeld || zaakIsKanton(z)) return 0;
+  let t = 0;
+  if (z.vz_id === rid) t += wvMkVzTelling;
+  if (z.l1_id === rid) t += 1;
+  if (z.l2_id === rid) t += 1;
+  return t;
+}
+function wvMkTellingVoor(rid) {
+  let t = 0;
+  for (const z of wvZaken) t += zaakMkTellingVoor(z, rid);
+  return t;
+}
+// Aantal lopende MK's als voorzitter / als lid (voor de weergave)
+function wvMkRollenVoor(rid) {
+  let vz = 0, lid = 0;
+  for (const z of wvZaken) {
+    if (z.type !== 'MK' || z.afgehandeld || zaakIsKanton(z)) continue;
+    if (z.vz_id === rid) vz++;
+    if (z.l1_id === rid) lid++;
+    if (z.l2_id === rid) lid++;
+  }
+  return { vz, lid };
+}
+function wvMkVerdeelData() {
+  if (_vdCacheDiepte && _mkCache !== undefined) return _mkCache;
+  const vd = _wvMkVerdeelDataBereken();
+  if (_vdCacheDiepte) _mkCache = vd;
+  return vd;
+}
+function _wvMkVerdeelDataBereken() {
+  const team = wvRechters.filter(r => wvIsRechterRol(r) && wvIsHandelRechter(r));
+  if (team.length < 2) return null;
+  const items = [];
+  for (const z of wvZaken) {
+    if (z.type !== 'MK' || z.afgehandeld || zaakIsKanton(z)) continue;
+    for (const r of team) { const t = zaakMkTellingVoor(z, r.id); if (t) items.push({ datum: z.datum, rid: r.id, pt: t }); }
+  }
+  const res = wvEvenredigAandeel(team, items, wvHandelPct, wvMkTellingVoor);
+  if (res.totEFte === 0) return null;
+  return { ...res, teamRH: team };
+}
+// Oordeel voor de MK-balans: zelfde marge als de punten, signaal pas vanaf 1 MK verschil
+const WV_MIN_MK_SIGNAAL = 1;
+function wvMkMargeStatus(d) {
+  if (!d) return '';
+  if (Math.abs(d.verschil) < WV_MIN_MK_SIGNAAL) return '';
+  const marge = wvBelastingMarge * Math.max(d.normaal, 1);
+  return d.verschil > marge ? 'boven' : d.verschil < -marge ? 'onder' : '';
+}
+function wvMkTekst(v, teken = true) { return (teken && v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toString().replace('.', ',') + ' MK'; }
+
+// Advies voor een plek in een MK (voorzitter of lid): wie het meest achterloopt in het
+// aantal MK's. Wie op punten boven de marge zit, wordt overgeslagen (tenzij niemand anders
+// kan). Gelijke stand: wie op punten het meest achterloopt, daarna de meeste eFTE.
+function wvAanbevolenMkRechter(exclude = []) {
+  const md = wvMkVerdeelData();
+  const vd = wvHandelVerdeelData();
+  if (!md || !vd) return wvAanbevolenRechter(exclude);
+  const ptVan = new Map(vd.data.map(d => [d.r.id, d]));
+  let kand = md.data.filter(d => !exclude.includes(d.r.id) && !d.afwezig);
+  if (!kand.length) return null;
+  const nietBoven = kand.filter(d => !wvBovenMarge(ptVan.get(d.r.id)));
+  if (nietBoven.length) kand = nietBoven;
+  return kand.reduce((best, d) => {
+    const v = d.verschil - best.verschil;
+    if (v < -1e-9) return d;
+    if (v >  1e-9) return best;
+    const p = (ptVan.get(d.r.id)?.verschil ?? 0) - (ptVan.get(best.r.id)?.verschil ?? 0);
+    if (p < -1e-9) return d;
+    if (p >  1e-9) return best;
+    return d.eFte > best.eFte ? d : best;
+  }).r;
+}
 
 // Afwijking als fractie van het eerlijke aandeel — dezelfde basis als de marge in
 // wvMargeStatus, zodat "+12%" direct te vergelijken is met de ingestelde marge (±15%).
@@ -6295,6 +6445,19 @@ function _wvRenderHandelRanglijst() {
   if (!vd) { _wvZetRanglijst(leegHint); return; }
   const { totPt, totEFte, data } = vd;
   const schaal = wvRlSchaal(data);
+  // MK-balans als extra kolom, alleen zodra er lopende MK's zijn
+  const md = wvMkVerdeelData();
+  const mkVan = new Map((md?.data || []).map(m => [m.r.id, m]));
+  const toonMk = !!md && md.totPt > 0;
+  const mkCel = rid => {
+    if (!toonMk) return '';
+    const m = mkVan.get(rid); if (!m) return '<td></td>';
+    const st = wvMkMargeStatus(m);
+    const kl = st === 'onder' ? wvKleurOnder : st === 'boven' ? wvKleurBoven : '#a8a29e';
+    const rol = wvMkRollenVoor(rid);
+    const v = Math.abs(m.verschil) < 0.05 ? '±0 MK' : wvMkTekst(m.verschil);
+    return `<td style="padding:4px 8px;font-family:Arial,sans-serif;font-size:11px;text-align:right;white-space:nowrap;color:${kl};${st?'font-weight:700;':''}" title="MK-verdeling: ${rol.vz}× voorzitter, ${rol.lid}× lid = ${wvMkTekst(m.huidig, false)} (evenredig: ${wvMkTekst(m.normaal, false)})">${v}</td>`;
+  };
   const rijen = data.map((d,i) => {
     const _st      = wvMargeStatus(d);
     const kleur    = _st === 'onder' ? wvKleurOnder : _st === 'boven' ? wvKleurBoven : '#78716c';
@@ -6314,13 +6477,14 @@ function _wvRenderHandelRanglijst() {
         ${wvRlBalkHtml(d, schaal, barKleur)}
       </td>
       ${wvRlAfwijkingCel(d, kleur)}
+      ${mkCel(d.r.id)}
     </tr>
-    <tr class="wv-rl-detail" style="display:${isOpen?'':'none'};"><td colspan="6" style="padding:0 10px 10px 30px;${bg?`background:${bg};`:''}">${wvRechterZakenInlineHtml(d.r.id, 'handel')}</td></tr>`;
+    <tr class="wv-rl-detail" style="display:${isOpen?'':'none'};"><td colspan="${toonMk?7:6}" style="padding:0 10px 10px 30px;${bg?`background:${bg};`:''}">${wvRechterZakenInlineHtml(d.r.id, 'handel')}</td></tr>`;
   }).join('');
   const impTel = wvZaken.filter(z => !z.afgehandeld && z.geimporteerd).length;
   _wvZetRanglijst(`<div class="card" style="padding:12px 16px;">
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
-      <div class="card-title" style="margin-bottom:0;">Evenredige verdeling <span style="font-family:Arial,sans-serif;font-size:10px;font-weight:normal;color:#a8a29e;">· klik op een rechter voor de zaken</span></div>
+      <div class="card-title" style="margin-bottom:0;">Evenredige verdeling <span style="font-family:Arial,sans-serif;font-size:10px;font-weight:normal;color:#a8a29e;">· klik op een rechter voor de zaken${toonMk?' · rechts: MK-verdeling':''}</span></div>
       <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
         <button onclick="wvRlToggleAlle(this)" style="background:none;border:none;color:#78716c;cursor:pointer;font-family:Arial,sans-serif;font-size:10px;padding:0;white-space:nowrap;">${data.every(d=>wvRlOpen.has(d.r.id))?'⬍ Alles inklappen':'⬍ Alles uitklappen'}</button>
         <div style="font-family:Arial,sans-serif;font-size:10px;color:#a8a29e;">${totPt.toFixed(1).replace('.',',')} pt totaal${impTel ? ` <span title="Geïmporteerde zaken tellen wel mee in de verdeling, maar niet in de weekgrafiek">· waarvan ${impTel} imp.</span>` : ''} · norm ${totEFte>0?(totPt/totEFte).toFixed(2).replace('.',','):0} pt/eFTE · marge ±${Math.round(wvBelastingMarge*100)}% · eerlijk aandeel per week</div>
@@ -8274,6 +8438,7 @@ function stateSerialize() {
     verdeelweken:       wvVerdeelweken,
     gewichten:          wvGewichten,
     mkVzBonus:          wvMkVzBonus,
+    mkVzTelling:        wvMkVzTelling,
     belastingMarge:     wvBelastingMarge,
     belastingKleur:     {onder:wvKleurOnder,rond:wvKleurRond,boven:wvKleurBoven},
     mkLeeftijd:         wvMkLeeftijd,
@@ -8335,7 +8500,7 @@ function stateApply(data) {
   pkKaarten=[]; pkCategorieen=[];
   wpWeekMailArchief=[]; wpWistJeDatArchief=[];
   ovOverlegtypen=[]; ovBespreekpunten=[]; ovVergaderingen=[]; ovTaken=[]; ovWeekpostNotities=[];
-  wvGewichten={B:1.0,C:1.5,D:2.0}; wvMkVzBonus=0.5; wvBelastingMarge=0.15;
+  wvGewichten={B:1.0,C:1.5,D:2.0}; wvMkVzBonus=0.5; wvMkVzTelling=WV_MK_VZ_TELLING_STANDAARD; wvBelastingMarge=0.15;
   wvKleurOnder='#16a34a'; wvKleurRond='#d97706'; wvKleurBoven='#dc2626';
   wvMkLeeftijd={ ...WV_MK_LEEFTIJD_STANDAARD }; wvVooruitblikMaanden=WV_VOORUITBLIK_STANDAARD;
   wvKantonActief=false; wvKantonGewichten={eenvoudig:1.0,normaal:1.5,complex:2.0};
@@ -8382,6 +8547,7 @@ function stateApply(data) {
   if (data.prullenbak) { wvZakenPrullenbak=data.prullenbak.zaken||[]; pkPrullenbak=data.prullenbak.pk||[]; }
   if (data.gewichten)   wvGewichten  = { ...wvGewichten, ...data.gewichten };
   if (data.mkVzBonus != null)       wvMkVzBonus       = data.mkVzBonus;
+  if (data.mkVzTelling != null)     wvMkVzTelling     = Math.max(1, Number(data.mkVzTelling) || WV_MK_VZ_TELLING_STANDAARD);
   if (data.belastingMarge != null)  wvBelastingMarge  = data.belastingMarge;
   if (data.belastingKleur) { const k=data.belastingKleur; wvKleurOnder=k.onder||wvKleurOnder; wvKleurRond=k.rond||wvKleurRond; wvKleurBoven=k.boven||wvKleurBoven; }
   if (data.vooruitblik != null) wvVooruitblikMaanden = Math.min(12, Math.max(0, Math.round(Number(data.vooruitblik) || 0)));
@@ -8979,7 +9145,7 @@ async function fileCreateNew() {
 const LS_VELDEN = [
   ['teamvz_rechters','rechters'], ['teamvz_zaken','zaken'], ['teamvz_snapshots','snapshots'],
   ['teamvz_vrijstellingcats','vrijstellingcats'], ['teamvz_verdeelweken','verdeelweken'],
-  ['teamvz_gewichten','gewichten'], ['teamvz_mk_vz_bonus','mkVzBonus'],
+  ['teamvz_gewichten','gewichten'], ['teamvz_mk_vz_bonus','mkVzBonus'], ['teamvz_mk_vz_telling','mkVzTelling'],
   ['teamvz_belasting_marge','belastingMarge'], ['teamvz_belasting_kleur','belastingKleur'],
   ['teamvz_mk_leeftijd','mkLeeftijd'], ['teamvz_vooruitblik','vooruitblik'],
   ['teamvz_personeelskaarten','personeelskaarten'], ['teamvz_neventaken_cat','neventakencat'],
@@ -11555,6 +11721,7 @@ document.addEventListener('keydown', function(e) {
             </ol>
             <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span>Je kunt de meeste stappen met het toetsenbord doen: Tab om door de velden te bewegen, Enter om te registreren. Handig als je snel meerdere zaken achter elkaar wilt invoeren.</span></div>
             <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span><strong>MK met alleen een voorzitter:</strong> bij een meervoudige kamer hoef je alleen de voorzitter te kiezen — de leden zijn optioneel en kun je later toevoegen. Een zaak waarvan de leden nog ontbreken krijgt in de zakenlijst het label <em>"leden onvolledig"</em>. In de keuzelijst voor lid 1 en lid 2 staan alleen handelrechters; onder een streep (<em>"ook inzetbaar voor MK"</em>) vind je plaatsvervangers, RIO's en kantonrechters die als MK-lid mogen meedraaien.</span></div>
+            <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span><strong>MK's eerlijk verdelen:</strong> naast de punten worden ook de meervoudige kamers zelf naar evenredigheid verdeeld. Een lid telt als 1 MK, de voorzitter als 1,5 MK (in te stellen bij Instellingen). Bij een MK adviseert de toolkit voor voorzitter en leden wie het meest achterloopt in MK's, en de keuzelijsten staan in die volgorde (met het verschil erachter, bijv. <em>MK −1,5</em>). Wie op punten boven de marge zit, wordt overgeslagen. Bij een gelijke stand gaat het advies naar wie op punten het meest achterloopt. Enkelvoudige zaken worden alleen op punten verdeeld.</span></div>
             <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span><strong>Geel "?"-label bij de zwaarte:</strong> zie je in de zakenlijst een geel vraagteken in plaats van B/C/D, dan ontbreekt de zwaarte of is die ongeldig (dat kan gebeuren bij oude of geïmporteerde gegevens). Zo'n zaak telt wél mee voor 1 punt, maar ontbreekt in de B/C/D-telling. Klik op ✏️ en stel de zwaarte in.</span></div>
           </div>
           <div class="hdl-card">
@@ -11575,6 +11742,7 @@ document.addEventListener('keydown', function(e) {
           <div class="hdl-card">
             <h3>MK-overzicht</h3>
             <p>Via <strong>Zaken → ⚖️ MK-overzicht</strong> zie je alle lopende meervoudige kamers in één tabel: voorzitter, lid 1, lid 2, de datum van toedeling en hoe lang de zaak al loopt. Kies bovenaan een rechter om alleen diens MK-zaken te zien. Bovenaan staan het aantal, de gemiddelde leeftijd en hoeveel zaken ouder zijn dan een jaar. Standaard kleurt de leeftijd oranje vanaf 6 maanden en rood vanaf 12 maanden; met <kbd>🎨 Kleuren aanpassen</kbd> kies je zelf de termijnen en de kleuren. Zaken bewerken of afsluiten doe je in <strong>Actieve zaken</strong>.</p>
+            <p>Onder het MK-overzicht staat de <strong>evenredige MK-verdeling</strong>: per rechter hoe vaak die voorzitter en lid is, de telling, het evenredige aandeel en het verschil (negatief = loopt achter). Hetzelfde verschil zie je rechts in de ranglijst van de evenredige verdeling.</p>
 
             <h3>Actieve zaken</h3>
             <p>Via <strong>Zaken → Actieve zaken</strong> bekijk je alle openstaande zaken. Je kunt filteren en sorteren (o.a. op <strong>kenmerk</strong>, natuurlijke volgorde). Met <kbd>✓ Afsluiten</kbd> gaat een zaak naar het archief. Via <kbd>→ MK</kbd> zet je een enkelvoudige zaak om naar een meervoudige kamer. Draai je zelf mee in een MK van een ander team? Kies dan bij voorzitter/lid <em>"Extern (geen teamlid)"</em> — alleen jouw rol telt dan mee. Met <kbd>⬇ Exporteer zakenlijst</kbd> download je de actieve zaken als Excel-bestand.</p>
@@ -11625,6 +11793,7 @@ document.addEventListener('keydown', function(e) {
             <h3>Instellingen</h3>
             <p><strong>Zaakgewichten</strong> — standaard B=1, C=1,5, D=2. Pas aan als de teamafspraken afwijken.</p>
             <p><strong>MK-VZ bonus</strong> — de voorzitter van een meervoudige kamer krijgt standaard 0,5 punt extra bovenop het zaakgewicht.</p>
+            <p><strong>VZ telt als … MK</strong> — voor de evenredige MK-verdeling telt een lid als 1 MK en de voorzitter standaard als 1,5 MK (tussen 1 en 3).</p>
             <p><strong>Belastingdrempel</strong> — de marge rond het evenredige aandeel (standaard ±15%). Wie daarbuiten valt én minstens 1,5 punt afwijkt, kleurt rood (te veel) of groen (ruimte). De kleuren zijn instelbaar.</p>
           </div>
         </section>
@@ -11780,6 +11949,8 @@ document.addEventListener('keydown', function(e) {
               <dd>Elke zaak krijgt een zwaarte: B (eenvoudig), C (gemiddeld) of D (zwaar). Standaard is dat 1, 1,5 en 2 punten (aan te passen bij Instellingen). Bij een meervoudige kamer krijgt elk lid de punten van de zaak.</dd>
               <dt>MK-voorzitter bonus</dt>
               <dd>De voorzitter van een meervoudige kamer krijgt extra punten bovenop het zaakgewicht (standaard 0,5), voor het extra werk.</dd>
+              <dt>MK-verdeling</dt>
+              <dd>Tweede balans naast de punten: het aantal lopende MK's per rechter, naar evenredigheid van eFTE en beschikbaarheid. Lid = 1 MK, voorzitter = 1,5 MK (instelbaar). Bepaalt het advies bij het toedelen van een MK.</dd>
               <dt>Evenredig (eerlijk) aandeel</dt>
               <dd>Hoeveel punten een rechter op grond van zijn of haar handel-eFTE zou hebben als alle openstaande zaken precies eerlijk verdeeld waren — per week berekend, rekening houdend met afwezigheid van een week of langer, aanstellingsdatum en FTE-wijzigingen.</dd>
               <dt>Afwijking en marge</dt>
