@@ -773,29 +773,8 @@
 
       <div class="card">
         <div class="card-title">📂 Schrijfkast <span style="font-family:Arial,sans-serif;font-size:11px;font-weight:400;color:#a8a29e;cursor:help;" title="Aantal zaken dat klaarligt om te worden verdeeld — nog niet aan een rechter toebedeeld">(?)</span></div>
-        <div class="card-hint">Aantal open dossiers per categorie, deze week en vorige week. <button onclick="trImporteerNaarWeekpost()" style="background:none;border:none;color:#16a34a;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;font-family:inherit;">↩ Uit werkvoorraad</button></div>
-        <table class="sk-input-table">
-          <thead><tr><th>Categorie</th><th>Deze wk</th><th>Vorige wk</th></tr></thead>
-          <tbody>
-            <tr><td class="sk-cat">Stafjurist</td>
-              <td><input type="number" id="wp-sk-staf" value="" placeholder="0" min="0" oninput="wpUpdate()"></td>
-              <td><input type="number" id="wp-sk-staf-prev" value="" placeholder="0" min="0" oninput="wpUpdate()"></td></tr>
-            <tr><td class="sk-cat">Senior gerechtsjurist</td>
-              <td><input type="number" id="wp-sk-senior" value="" placeholder="0" min="0" oninput="wpUpdate()"></td>
-              <td><input type="number" id="wp-sk-senior-prev" value="" placeholder="0" min="0" oninput="wpUpdate()"></td></tr>
-            <tr><td class="sk-cat">Medior gerechtsjurist</td>
-              <td><input type="number" id="wp-sk-medior" value="" placeholder="0" min="0" oninput="wpUpdate()"></td>
-              <td><input type="number" id="wp-sk-medior-prev" value="" placeholder="0" min="0" oninput="wpUpdate()"></td></tr>
-            <tr><td class="sk-cat">Junior gerechtsjurist</td>
-              <td><input type="number" id="wp-sk-junior" value="" placeholder="0" min="0" oninput="wpUpdate()"></td>
-              <td><input type="number" id="wp-sk-junior-prev" value="" placeholder="0" min="0" oninput="wpUpdate()"></td></tr>
-          </tbody>
-        </table>
-        <div class="sk-totaal">
-          <span class="sk-totaal-label">Totaal open dossiers</span>
-          <span><span class="sk-totaal-num" id="wp-sk-totaal-num">23</span>
-          <span class="sk-totaal-delta" id="wp-sk-totaal-delta"></span></span>
-        </div>
+        <div class="card-hint">Aantal open dossiers per categorie. De cijfers komen uit de <strong>Werkvoorraad</strong>; daar vul je ze in en pas je ze aan.</div>
+        <div id="wp-sk-form"></div>
 
         <div class="field" style="margin-top:14px">
           <label>Oproep / verzoek (optioneel)</label>
@@ -858,10 +837,10 @@
             <div class="preview-section-title">🙌 Wel en wee</div>
             <div id="wp-p-welenwee"></div>
           </div>
-          <hr class="preview-hr">
-          <div class="preview-section">
+          <hr class="preview-hr" id="wp-p-schrijfkast-hr">
+          <div class="preview-section" id="wp-p-schrijfkast-section">
             <div class="preview-section-title">📂 Uit de schrijfkast</div>
-            <table class="sk-table">
+            <table class="sk-table" id="wp-p-sk-tabel">
               <thead><tr><th>Categorie</th><th>Deze wk</th><th>Vorige wk</th><th>Verloop</th></tr></thead>
               <tbody>
                 <tr><td>Stafjurist</td><td id="wp-p-sk-staf">3</td><td id="wp-p-sk-staf-prev">4</td><td id="wp-p-sk-staf-d"></td></tr>
@@ -1252,7 +1231,7 @@
   <div class="tabs">
     <button class="tab active" onclick="trTab('overzicht',this)">📊 Overzicht</button>
     <button class="tab" onclick="trTab('historie',this)">📅 Historie</button>
-    <button class="tab" onclick="trTab('toevoegen',this)">➕ Handmatig toevoegen</button>
+    <button class="tab" onclick="trTab('toevoegen',this)">➕ Cijfers invoeren</button>
   </div>
   <div class="content">
 
@@ -1260,7 +1239,7 @@
     <div class="pane active" id="tr-pane-overzicht">
       <div class="card">
         <div class="card-title">Ontwikkeling schrijfkast <span style="font-family:Arial,sans-serif;font-size:11px;font-weight:400;color:#a8a29e;cursor:help;" title="Aantal zaken klaar om te verdelen, per week">(?)</span></div>
-        <div class="card-hint">Gebaseerd op schrijfkast-aantallen uit verzonden weekmails en handmatig ingevoerde datapunten. Klik op een categorie om die lijn aan of uit te zetten.</div>
+        <div class="card-hint">Gebaseerd op de cijfers die je bij ➕ Cijfers invoeren per week vastlegt. Klik op een categorie om die lijn aan of uit te zetten.</div>
         <div class="tr-legend" id="tr-legend"></div>
         <div id="tr-chart"></div>
       </div>
@@ -1283,8 +1262,8 @@
     <!-- HANDMATIG TOEVOEGEN -->
     <div class="pane" id="tr-pane-toevoegen">
       <div class="card">
-        <div class="card-title">Handmatig datapunt toevoegen</div>
-        <div class="card-hint">Voor weken zonder weekmail, of om historische data in te voeren.</div>
+        <div class="card-title">Schrijfkast van een week invoeren</div>
+        <div class="card-hint">Dit is de enige plek waar je de schrijfkastcijfers invult. De weekpost, het startscherm en het jaarrapport nemen ze hier over.</div>
         <div class="grid2" style="margin-bottom:12px;">
           <div class="field">
             <label>Weeknummer</label>
@@ -1360,8 +1339,13 @@
 // ================================================================
 // VERSIE & CHANGELOG
 // ================================================================
-const TOOLKIT_VERSIE = '2026.12.2';
+const TOOLKIT_VERSIE = '2026.12.3';
 const TOOLKIT_CHANGELOG = [
+  { versie: '2026.12.3', datum: 'december 2026', releasedatum: '22-12-2026', items: [
+    '<strong>Schrijfkastcijfers op één plek:</strong> je vult ze alleen nog in bij Werkvoorraad → ➕ Cijfers invoeren. De weekpost neemt de cijfers van deze en vorige week daar vanzelf uit over. Ontbreekt de week, dan breng je hem met één klik in en kom je daarna terug in de weekpost',
+    'Je bestaande cijfers zijn overgenomen, ook die uit eerder verzonden weekmails. Alle weken zijn nu aan te passen of te verwijderen bij Werkvoorraad → Historie; verzonden weekmails veranderen daar niet door',
+    'Ontbreekt de vorige week, dan toont de weekpost een streepje in plaats van een vergelijking met een oudere week. Zonder cijfers komt de tabel niet in de mail',
+  ]},
   { versie: '2026.12.2', datum: 'december 2026', releasedatum: '22-12-2026', items: [
     '<strong>MK\'s evenredig verdeeld:</strong> naast de punten telt nu ook het aantal meervoudige kamers. Een lid telt als 1 MK, de voorzitter als 1,5 MK (instelbaar bij Instellingen → MK-voorzitter). Bij een MK adviseert de toolkit voor voorzitter én leden wie het meest achterloopt in MK\'s; wie op punten boven de marge zit, wordt overgeslagen',
     'De ranglijst toont rechts het MK-verschil per rechter; onder Zaken → MK-overzicht staat een tabel met de evenredige MK-verdeling (voorzitter, lid, telling, aandeel, verschil)',
@@ -1953,20 +1937,20 @@ function _homeRender() {
     const d = new Date(lm.datum);
     const datStr = isNaN(d) ? lm.datum : d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
     wpHoofd = `Week ${lm.week}`;
-    wpSub   = datStr + (lm.schrijfkast?.totaal != null ? `<br>Schrijfkast: ${lm.schrijfkast.totaal} zaken` : '');
+    wpSub   = wvEsc(datStr);
   } else {
     wpHoofd = '—';
     wpSub   = 'Nog geen mails verstuurd';
   }
   let wpAlert='', wpAlertOk=false;
-  if (wpWeekMailArchief.length >= 2) {
-    const sk0=wpWeekMailArchief[0].schrijfkast, sk1=wpWeekMailArchief[1].schrijfkast;
-    if (sk0&&sk1) {
-      const t0=skTotaal(sk0);
-      const t1=skTotaal(sk1);
-      if (t1>0&&t0>t1*1.1)      { wpAlert=`⚠️ Schrijfkast +${t0-t1} t.o.v. vorige week`; }
-      else if (t1>0&&t0<t1*0.9) { wpAlert=`✅ Schrijfkast −${t1-t0} t.o.v. vorige week`; wpAlertOk=true; }
-    }
+  // Schrijfkast: altijd de laatste stand uit de Werkvoorraad, vergeleken met de week ervóór
+  const skReeks = trGetDedup();
+  const skNu = skReeks[skReeks.length - 1], skEerder = skNu && trPuntErvoor(skNu);
+  if (skNu) wpSub += `<br>Schrijfkast week ${trGetal(skNu.week)}: ${skTotaal(skNu.schrijfkast)} zaken`;
+  if (skNu && skEerder) {
+    const t0=skTotaal(skNu.schrijfkast), t1=skTotaal(skEerder.schrijfkast);
+    if (t1>0&&t0>t1*1.1)      { wpAlert=`⚠️ Schrijfkast +${t0-t1} t.o.v. vorige week`; }
+    else if (t1>0&&t0<t1*0.9) { wpAlert=`✅ Schrijfkast −${t1-t0} t.o.v. vorige week`; wpAlertOk=true; }
   }
 
   // Widget 2 — Werklastverdeling
@@ -2044,11 +2028,8 @@ function _homeRender() {
   }
 
   // Grafieken
-  // trGetDedup() (dezelfde functie als de Werkvoorraad-grafiek) houdt per weeknummer
-  // maar één datapunt over — zonder dedup verschijnt een week die twee keer is
-  // gearchiveerd (bijv. een gecorrigeerde/opnieuw verstuurde weekmail) hier als twee
-  // punten met hetzelfde weeklabel.
-  const skRaw = trGetDedup().filter(m=>m.schrijfkast).map(m=>{
+  // Zelfde reeks als de Werkvoorraad-grafiek
+  const skRaw = skReeks.map(m=>{
     return {label:`W${m.week}`,val:skTotaal(m.schrijfkast)};
   }).slice(-26);
   const snapRaw = [...wvSnapshots].reverse().map(s=>({label:`W${s.week}`,val:s.totaalPunten})).slice(-26);
@@ -2259,7 +2240,7 @@ function _showView(name, btn) {
   if (name === 'home') wvVerdeelCacheTijdens(() => { wvAutoSnapshot(); homeRender(); });
   if (name === 'weekpost') {
     wpRenderNotities();
-    wpBasisZetStand(); wpRenderBasis();
+    wpBasisZetStand(); wpRenderBasis(); wpUpdateSchrijfkast();
     document.querySelectorAll('#view-weekpost .pane').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('#view-weekpost .tab').forEach(t => t.classList.remove('active'));
     document.getElementById('wp-pane-invullen')?.classList.add('active');
@@ -2357,9 +2338,10 @@ function wpIsoWeek(d) {
 }
 
 function wpVal(id) { return document.getElementById(id).value.trim(); }
-function wpSkNum(id) { return parseInt(document.getElementById(id).value) || 0; }
 
 function wpDeltaInfo(huidig, vorig) {
+  // Geen cijfers van de vorige week: geen vergelijking (niet doen alsof het er 0 waren)
+  if (vorig == null) return { tekst: '–', klasse: 'delta-flat', plain: '–', display: '–' };
   const d = huidig - vorig;
   if (d < 0) return { tekst: `${d} ↓`, klasse: 'delta-down', plain: `${d}`,  display: `${d} ↓` };
   if (d > 0) return { tekst: `+${d} ↑`, klasse: 'delta-up',   plain: `+${d}`, display: `+${d} ↑` };
@@ -2374,28 +2356,59 @@ const wpSkCats = [
 ];
 const wpSkKeys = wpSkCats.map(c => c.key);
 
+// De schrijfkastcijfers voor de weekpost die nu klaarstaat: altijd uit de Werkvoorraad.
+// huidig/vorig zijn null als die week daar (nog) niet is ingevuld.
+function wpSkStand() {
+  const week = uWeekNrValide(wpVal('wp-weeknummer'));
+  if (week === null) return { week: null, jaar: null, vorigeWeek: null, huidig: null, vorig: null };
+  const jaar = wpArchiefJaar({ week, datum: uDatumISO() });
+  const ma = wvDatumVanIsoWeek(jaar, week); ma.setDate(ma.getDate() - 7);
+  return {
+    week, jaar, vorigeWeek: wpIsoWeek(ma),
+    huidig: trPuntVan(jaar, week)?.schrijfkast || null,
+    vorig:  trPuntVan(wpIsoJaar(ma), wpIsoWeek(ma))?.schrijfkast || null,
+  };
+}
+// Rijen (per categorie + totaal) voor formulier, preview en mail: één berekening.
+function wpSkRijen(skH, skV) {
+  const rijen = wpSkCats.map(c => ({ key: c.key, label: c.label, h: trGetal(skH[c.key]), v: skV ? trGetal(skV[c.key]) : null }));
+  rijen.push({ key: 'totaal', label: 'Totaal', h: rijen.reduce((a, r) => a + r.h, 0), v: skV ? rijen.reduce((a, r) => a + r.v, 0) : null });
+  return rijen.map(r => ({ ...r, vTekst: r.v == null ? '–' : String(r.v), d: wpDeltaInfo(r.h, r.v) }));
+}
+
 function wpUpdateSchrijfkast() {
-  let totaal = 0, totaalPrev = 0;
-  wpSkCats.forEach(c => {
-    const h = wpSkNum(`wp-sk-${c.key}`);
-    const v = wpSkNum(`wp-sk-${c.key}-prev`);
-    totaal += h; totaalPrev += v;
-    document.getElementById(`wp-p-sk-${c.key}`).textContent = h;
-    document.getElementById(`wp-p-sk-${c.key}-prev`).textContent = v;
-    const d = wpDeltaInfo(h, v);
-    const dEl = document.getElementById(`wp-p-sk-${c.key}-d`);
-    dEl.textContent = d.tekst; dEl.className = d.klasse;
+  const st = wpSkStand();
+  const rijen = st.huidig ? wpSkRijen(st.huidig, st.vorig) : [];
+  rijen.forEach(r => {
+    document.getElementById(`wp-p-sk-${r.key}`).textContent = r.h;
+    document.getElementById(`wp-p-sk-${r.key}-prev`).textContent = r.vTekst;
+    const dEl = document.getElementById(`wp-p-sk-${r.key}-d`);
+    dEl.textContent = r.d.tekst; dEl.className = r.d.klasse;
   });
-  document.getElementById('wp-p-sk-totaal').textContent = totaal;
-  document.getElementById('wp-p-sk-totaal-prev').textContent = totaalPrev;
-  const td = wpDeltaInfo(totaal, totaalPrev);
-  const tdEl = document.getElementById('wp-p-sk-totaal-d');
-  tdEl.textContent = td.tekst; tdEl.className = td.klasse;
-  document.getElementById('wp-sk-totaal-num').textContent = totaal;
-  const formDelta = document.getElementById('wp-sk-totaal-delta');
-  formDelta.textContent = `(${td.plain} t.o.v. vorige week)`;
-  formDelta.className = 'sk-totaal-delta ' + (totaal < totaalPrev ? 'down' : totaal > totaalPrev ? 'up' : 'flat');
-  document.getElementById('wp-p-sk-oproep').innerHTML = wpRichBr(wpVal('wp-sk-oproep'));
+  // Zonder cijfers geen tabel in de mail; zonder cijfers én oproep vervalt het hele onderdeel
+  const oproep = wpVal('wp-sk-oproep');
+  const toon = (id, aan) => { const el = document.getElementById(id); if (el) el.style.display = aan ? '' : 'none'; };
+  toon('wp-p-sk-tabel', !!st.huidig);
+  toon('wp-p-schrijfkast-section', !!st.huidig || !!oproep);
+  toon('wp-p-schrijfkast-hr', !!st.huidig || !!oproep);
+  document.getElementById('wp-p-sk-oproep').innerHTML = wpRichBr(oproep);
+
+  const form = document.getElementById('wp-sk-form');
+  if (!form) return;
+  const knop = (week, jaar, tekst, klasse) => `<button class="btn ${klasse}" style="font-size:12px;padding:6px 14px;" onclick="trInvoerenVoorWeek(${jaar},${week})">${tekst}</button>`;
+  if (st.week === null) {
+    form.innerHTML = '<div class="waarschuwing">Vul bovenaan eerst een geldig weeknummer in.</div>';
+  } else if (!st.huidig) {
+    form.innerHTML = `<div class="waarschuwing" id="wp-sk-ontbreekt">Voor <strong>week ${st.week}</strong> staan nog geen cijfers in de Werkvoorraad. Zonder cijfers komt de tabel niet in de mail.</div>
+      <div style="margin-top:10px;">${knop(st.week, st.jaar, `➕ Week ${st.week} invoeren`, 'btn-primary')}</div>`;
+  } else {
+    form.innerHTML = `<table class="sk-input-table" id="wp-sk-form-tabel">
+      <thead><tr><th>Categorie</th><th>Week ${st.week}</th><th>Week ${st.vorigeWeek}</th></tr></thead>
+      <tbody>${rijen.map(r => `<tr${r.key === 'totaal' ? ' style="font-weight:700;"' : ''}><td class="sk-cat">${r.label}</td><td style="text-align:center;">${r.h}</td><td style="text-align:center;color:#78716c;">${r.vTekst}</td></tr>`).join('')}</tbody>
+    </table>
+    ${st.vorig ? '' : `<div class="card-hint" style="margin:8px 0 0;">Week ${st.vorigeWeek} ontbreekt in de Werkvoorraad, dus de mail toont geen vergelijking.</div>`}
+    <div style="margin-top:10px;">${knop(st.week, st.jaar, '✏️ Aanpassen in Werkvoorraad', 'btn-ghost')}</div>`;
+  }
 }
 
 function wpLinesToParagraphs(srcId, dstId) {
@@ -2473,8 +2486,6 @@ function wpGetState() {
     weeknummer:    document.getElementById('wp-weeknummer')?.value    || '', // leeg → bij laden de huidige week
     aanhef:        document.getElementById('wp-aanhef')?.value        || '',
     afsluiting:    document.getElementById('wp-afsluiting')?.value    || '',
-    skHuidig:      Object.fromEntries(wpSkKeys.map(k => [k, wpSkNum(`wp-sk-${k}`)])),
-    skVorig:       Object.fromEntries(wpSkKeys.map(k => [k, wpSkNum(`wp-sk-${k}-prev`)])),
     skOproep:      document.getElementById('wp-sk-oproep')?.value     || '',
     bijzonderheid: document.getElementById('wp-bijzonderheid')?.value || '',
     mededelingen:  document.getElementById('wp-mededelingen')?.value  || '',
@@ -2498,10 +2509,6 @@ function wpLaadState(s) {
   if (s.welenwee      !== undefined) document.getElementById('wp-welenwee').value       = s.welenwee;
   if (s.weekend       !== undefined) document.getElementById('wp-weekend').value        = s.weekend;
   if (s.wistjedat     !== undefined) document.getElementById('wp-wistjedat').value      = s.wistjedat;
-  wpSkKeys.forEach(k => {
-    if (s.skHuidig?.[k] !== undefined) document.getElementById(`wp-sk-${k}`).value      = s.skHuidig[k];
-    if (s.skVorig?.[k]  !== undefined) document.getElementById(`wp-sk-${k}-prev`).value = s.skVorig[k];
-  });
   wpBasisZetStand();
   wpUpdate();
 }
@@ -2511,6 +2518,7 @@ function wpSaveNu() {
   if (!_stateGeladen) return;
   lsZet('teamvz_weekpost',     JSON.stringify(wpGetState()));
   lsZet('teamvz_weekmails',    JSON.stringify(wpWeekMailArchief));
+  lsZet('teamvz_werkvoorraad', JSON.stringify(trPunten));
   lsZet('teamvz_wistjedatarchief', JSON.stringify(wpWistJeDatArchief));
   fileSave();
 }
@@ -2524,13 +2532,15 @@ window.addEventListener('pagehide', wpSaveBijVerlaten);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') wpSaveBijVerlaten(); });
 
 function wpArchiveerWeekmail() {
-  const totaal = wpSkKeys.reduce((s,k) => s + wpSkNum(`wp-sk-${k}`), 0);
+  // De cijfers zoals ze in deze mail stonden; een latere correctie in de Werkvoorraad
+  // verandert een verzonden mail niet
+  const st = wpSkStand();
   const nieuw = {
     week:          wpVal('wp-weeknummer'),
     datum:         uDatumISO(),
     naam:          wpVal('wp-naam'),
-    schrijfkast:   { ...wpGetState().skHuidig, totaal },
-    skVorig:       { ...wpGetState().skVorig },
+    schrijfkast:   st.huidig ? { ...st.huidig } : null,
+    skVorig:       st.vorig ? { ...st.vorig } : null,
     oproep:        wpVal('wp-sk-oproep'),
     aanhef:        wpAanhef(),
     afsluiting:    wpAfsluiting(),
@@ -2540,7 +2550,7 @@ function wpArchiveerWeekmail() {
     weekend:       wpVal('wp-weekend'),
     wistjedat:     wpVal('wp-wistjedat'),
   };
-  // Eén regel per week: een eerdere mail of handmatig datapunt van dezelfde week wordt vervangen
+  // Eén regel per week: een eerdere mail van dezelfde week wordt vervangen
   const sleutel = wpArchiefSleutel(nieuw);
   wpWeekMailArchief = wpWeekMailArchief.filter(m => wpArchiefSleutel(m) !== sleutel);
   wpWeekMailArchief.unshift(nieuw);
@@ -2578,11 +2588,6 @@ function wpVolgendeWeekNa(verzondenWeek) {
 }
 function wpDoorrollenNaVolgendeWeek(verzondenWeek) {
   const weekEl = document.getElementById('wp-weeknummer');
-  wpSkKeys.forEach(k => {
-    const hEl = document.getElementById(`wp-sk-${k}`);
-    const vEl = document.getElementById(`wp-sk-${k}-prev`);
-    if (hEl && vEl) { vEl.value = hEl.value; }
-  });
   weekEl.value = wpVolgendeWeekNa(verzondenWeek ?? weekEl.value);
   ['wp-bijzonderheid','wp-mededelingen','wp-welenwee','wp-weekend','wp-wistjedat','wp-sk-oproep'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
@@ -2664,19 +2669,15 @@ function wpUpdate() {
 }
 
 function wpGetSchrijfkastPlain() {
-  let lines = ['Categorie                 Deze wk   Vorige wk   Verloop'];
-  lines.push('────────────────────────────────────────────────────────');
-  let totaal=0, totaalPrev=0;
-  wpSkCats.forEach(c => {
-    const h=wpSkNum(`wp-sk-${c.key}`), v=wpSkNum(`wp-sk-${c.key}-prev`);
-    totaal+=h; totaalPrev+=v;
-    const d=wpDeltaInfo(h,v);
-    lines.push(`${c.label.padEnd(25)} ${String(h).padStart(7)}   ${String(v).padStart(9)}   ${d.plain}`);
+  const st = wpSkStand();
+  const oproep = wpPlain(wpVal('wp-sk-oproep'));
+  if (!st.huidig) return oproep;
+  const streep = '────────────────────────────────────────────────────────';
+  const lines = ['Categorie                 Deze wk   Vorige wk   Verloop', streep];
+  wpSkRijen(st.huidig, st.vorig).forEach(r => {
+    if (r.key === 'totaal') lines.push(streep);
+    lines.push(`${r.label.padEnd(25)} ${String(r.h).padStart(7)}   ${r.vTekst.padStart(9)}   ${r.d.plain}`);
   });
-  lines.push('────────────────────────────────────────────────────────');
-  const td=wpDeltaInfo(totaal,totaalPrev);
-  lines.push(`${'Totaal'.padEnd(25)} ${String(totaal).padStart(7)}   ${String(totaalPrev).padStart(9)}   ${td.plain}`);
-  const oproep=wpPlain(wpVal('wp-sk-oproep'));
   if (oproep) lines.push('', oproep);
   return lines.join('\n');
 }
@@ -2689,7 +2690,8 @@ function wpGetPlainText() {
   const secties = [`✉️ DE WEEKPOST — week ${week}`, `${wpAanhef()}${bij ? '\n\n' + bij : ''}`];
   if (meded)   secties.push(`📣 Teamnieuws & mededelingen\n\n${meded}`);
   if (ww)      secties.push(`🙌 Wel en wee\n\n${ww}`);
-  secties.push(`📂 Uit de schrijfkast\n\n${wpGetSchrijfkastPlain()}`);
+  const skTekst = wpGetSchrijfkastPlain();
+  if (skTekst) secties.push(`📂 Uit de schrijfkast\n\n${skTekst}`);
   if (weekend) secties.push(`🔭 Vooruitblik weekend\n\n${weekend}`);
   if (wjd)     secties.push(`💡 Wist je dat...\n\n${wjd}\n\n(Heb jij ook zo'n weetje over jezelf? Stuur het op, dan kom jij volgende week in de spotlight.)`);
   secties.push(`${wpAfsluiting()}\n\n— ${naam}`);
@@ -2701,19 +2703,18 @@ function wpParagraphsHtml(tekst, extraStyle) {
   return tekst.split('\n').filter(l=>l.trim()).map(l=>`<p style="${style}">${wpRich(l)}</p>`).join('');
 }
 
-// Zonder argumenten: het formulier. Met skH/skV: de getallen van een gearchiveerde mail.
+// skH/skV: cijfers van deze en vorige week (skV null = geen vergelijking).
 function wpGetSchrijfkastHtml(skH, skV) {
-  let rows='', totaal=0, totaalPrev=0;
-  wpSkCats.forEach(c=>{
-    const h=skH ? (parseInt(skH[c.key])||0) : wpSkNum(`wp-sk-${c.key}`), v=skH ? (parseInt((skV||{})[c.key])||0) : wpSkNum(`wp-sk-${c.key}-prev`);
-    totaal+=h; totaalPrev+=v;
-    const d=wpDeltaInfo(h,v);
+  if (!skH) return '';
+  let rows='';
+  const alle=wpSkRijen(skH, skV), tot=alle.pop();
+  alle.forEach(({label, h, vTekst, d})=>{
     const kleur=d.klasse==='delta-down'?'#15803d':d.klasse==='delta-up'?'#b91c1c':'#6b7280';
-    rows+=`<tr><td style="padding:6px 8px 6px 0;border-bottom:1px solid #f0ece6;">${wpEsc(c.label)}</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f0ece6;">${h}</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f0ece6;color:#78716c;">${v}</td><td style="padding:6px 0 6px 8px;text-align:right;border-bottom:1px solid #f0ece6;color:${kleur};font-weight:600;">${d.display}</td></tr>`;
+    rows+=`<tr><td style="padding:6px 8px 6px 0;border-bottom:1px solid #f0ece6;">${wpEsc(label)}</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f0ece6;">${h}</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid #f0ece6;color:#78716c;">${vTekst}</td><td style="padding:6px 0 6px 8px;text-align:right;border-bottom:1px solid #f0ece6;color:${kleur};font-weight:600;">${d.display}</td></tr>`;
   });
-  const td=wpDeltaInfo(totaal,totaalPrev);
+  const td=tot.d;
   const tdK=td.klasse==='delta-down'?'#15803d':td.klasse==='delta-up'?'#b91c1c':'#6b7280';
-  rows+=`<tr><td style="padding:8px 8px 4px 0;font-weight:700;">Totaal</td><td style="padding:8px 8px 4px 8px;text-align:right;font-weight:700;">${totaal}</td><td style="padding:8px 8px 4px 8px;text-align:right;font-weight:700;color:#78716c;">${totaalPrev}</td><td style="padding:8px 0 4px 8px;text-align:right;font-weight:700;color:${tdK};">${td.display}</td></tr>`;
+  rows+=`<tr><td style="padding:8px 8px 4px 0;font-weight:700;">Totaal</td><td style="padding:8px 8px 4px 8px;text-align:right;font-weight:700;">${tot.h}</td><td style="padding:8px 8px 4px 8px;text-align:right;font-weight:700;color:#78716c;">${tot.vTekst}</td><td style="padding:8px 0 4px 8px;text-align:right;font-weight:700;color:${tdK};">${td.display}</td></tr>`;
   return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:11pt;margin:8px 0;width:100%;max-width:480px;"><thead><tr><th style="padding:4px 8px 6px 0;text-align:left;font-size:9pt;text-transform:uppercase;letter-spacing:0.05em;color:#78716c;border-bottom:1px solid #d4cfc8;">Categorie</th><th style="padding:4px 8px 6px 8px;text-align:right;font-size:9pt;text-transform:uppercase;letter-spacing:0.05em;color:#78716c;border-bottom:1px solid #d4cfc8;">Deze</th><th style="padding:4px 8px 6px 8px;text-align:right;font-size:9pt;text-transform:uppercase;letter-spacing:0.05em;color:#78716c;border-bottom:1px solid #d4cfc8;">Vorige</th><th style="padding:4px 0 6px 8px;text-align:right;font-size:9pt;text-transform:uppercase;letter-spacing:0.05em;color:#78716c;border-bottom:1px solid #d4cfc8;">Verloop</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
@@ -2725,7 +2726,9 @@ function wpGetHtmlMail(d) {
   const oproep=g('oproep','wp-sk-oproep'), weekend=g('weekend','wp-weekend'), wjd=g('wistjedat','wp-wistjedat');
   const aanhef = d ? (d.aanhef || WP_AANHEF_STD) : wpAanhef();
   const afsluiting = d ? (d.afsluiting || WP_AFSLUITING_STD) : wpAfsluiting();
-  const skHtml = d ? wpGetSchrijfkastHtml(d.schrijfkast || {}, d.skVorig || d.schrijfkast || {}) : wpGetSchrijfkastHtml();
+  // Oude archiefmails bewaarden "vorige week" nog niet: die tonen de cijfers van de week zelf
+  const st = d ? { huidig: d.schrijfkast || null, vorig: d.skVorig === undefined ? d.schrijfkast : d.skVorig } : wpSkStand();
+  const skHtml = wpGetSchrijfkastHtml(st.huidig, st.vorig);
   const H='font-family:Calibri,\'Segoe UI\',Arial,sans-serif;font-size:12pt;font-weight:bold;color:#c2410c;background-color:#ffffff;margin:0 0 8px 0;line-height:1.3;';
   const P='margin:0 0 8px 0;line-height:1.5;background-color:#ffffff;';
   const HR='<hr style="border:none;border-top:1px solid #d4cfc8;margin:12px 0;">';
@@ -2735,7 +2738,7 @@ function wpGetHtmlMail(d) {
   const oproepBlok = oproep  ? `<p style="margin:10px 0 0 0;font-style:italic;color:#57534e;line-height:1.5;background-color:#ffffff;">${wpRichBr(oproep)}</p>` : '';
   const weekendBlok= weekend ? `${HR}<p style="${H}">🔭 Vooruitblik weekend</p>${wpParagraphsHtml(weekend)}` : '';
   const wjdBlok    = wjd     ? `${HR}<p style="${H}">💡 Wist je dat...</p><p style="${P}">${wpRichBr(wjd)}</p><p style="margin:8px 0 0 0;font-style:italic;color:#a8a29e;font-size:10pt;line-height:1.5;background-color:#ffffff;">Heb jij ook zo'n weetje over jezelf? Stuur het op, dan kom jij volgende week in de spotlight.</p>` : '';
-  return `<div style="font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:11pt;color:#1c1917;line-height:1.5;width:100%;max-width:640px;background-color:#ffffff;"><p style="margin:0;font-size:0;line-height:0;color:#ffffff;">&nbsp;</p><p style="font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:9pt;color:#78716c;margin:0 0 12px 0;background-color:#ffffff;">✉️ De Weekpost — week ${wpEsc(week)}</p><p style="${P}">${wpEsc(aanhef)}</p>${bijBlok}${mededBlok}${wwBlok}${HR}<p style="${H}">📂 Uit de schrijfkast</p>${skHtml}${oproepBlok}${weekendBlok}${wjdBlok}${HR}<p style="${P}">${wpEsc(afsluiting)}</p><p style="margin:0;font-weight:bold;background-color:#ffffff;">— ${wpEsc(naam)}</p></div>`;
+  return `<div style="font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:11pt;color:#1c1917;line-height:1.5;width:100%;max-width:640px;background-color:#ffffff;"><p style="margin:0;font-size:0;line-height:0;color:#ffffff;">&nbsp;</p><p style="font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:9pt;color:#78716c;margin:0 0 12px 0;background-color:#ffffff;">✉️ De Weekpost — week ${wpEsc(week)}</p><p style="${P}">${wpEsc(aanhef)}</p>${bijBlok}${mededBlok}${wwBlok}${skHtml || oproepBlok ? `${HR}<p style="${H}">📂 Uit de schrijfkast</p>${skHtml}${oproepBlok}` : ''}${weekendBlok}${wjdBlok}${HR}<p style="${P}">${wpEsc(afsluiting)}</p><p style="margin:0;font-weight:bold;background-color:#ffffff;">— ${wpEsc(naam)}</p></div>`;
 }
 
 function wpGenerateEml() {
@@ -2880,6 +2883,9 @@ function wpLint() {
   const meldingen = [];
   if (uWeekNrValide(document.getElementById('wp-weeknummer')?.value) === null) {
     meldingen.push('Weeknummer: vul een getal tussen 1 en 53 in');
+  } else if (trPunten.length && !wpSkStand().huidig) {
+    // Alleen voor wie de Werkvoorraad gebruikt
+    meldingen.push(`Schrijfkast: week ${uWeekNrValide(wpVal('wp-weeknummer'))} is nog niet ingevuld bij Werkvoorraad; de tabel staat nu niet in de mail`);
   }
   for (const { id, label, multiLijn } of velden) {
     // Links tellen als gewone tekst: [tekst](url) → tekst, en losse webadressen
@@ -2998,7 +3004,7 @@ function wpRenderArchief() {
     return [m.naam, m.mededelingen, m.bijzonderheid, m.welenwee, m.weekend, m.wistjedat, String(m.week)]
       .some(v => v && v.toLowerCase().includes(zoek));
   };
-  const alle = [...wpWeekMailArchief].filter(m => !m.handmatig).sort((a,b)=>{
+  const alle = [...wpWeekMailArchief].sort((a,b)=>{
     if (a.datum && b.datum) return b.datum.localeCompare(a.datum);
     return Number(b.week)-Number(a.week);
   });
@@ -3018,8 +3024,7 @@ function wpRenderArchief() {
     return;
   }
   const rijen = gefilterd.map(m => {
-    const sk = m.schrijfkast || {};
-    const totaal = skTotaal(sk);
+    const skCel = k => m.schrijfkast ? trGetal(k === 'totaal' ? skTotaal(m.schrijfkast) : m.schrijfkast[k]) : '–';
     const tekstvelden = [m.mededelingen, m.bijzonderheid, m.welenwee, m.weekend, m.wistjedat].filter(Boolean);
     const preview = tekstvelden.length
       ? `<div style="font-size:10px;color:#a8a29e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;">${wpEsc(wpPlain(tekstvelden.join(' · ')).slice(0, 120))}</div>`
@@ -3033,11 +3038,11 @@ function wpRenderArchief() {
       <td style="font-weight:600;"><span style="display:inline-block;color:#a8a29e;font-size:11px;width:14px;">${open ? '▾' : '▸'}</span>Week ${wpEsc(String(m.week))}${open ? '' : preview}</td>
       <td style="color:#78716c;font-family:Arial,sans-serif;font-size:11px;">${wpEsc(m.datum||'')}</td>
       <td style="color:#57534e;">${wpEsc(m.naam||'')}</td>
-      <td style="text-align:right;">${sk.staf||0}</td>
-      <td style="text-align:right;">${sk.senior||0}</td>
-      <td style="text-align:right;">${sk.medior||0}</td>
-      <td style="text-align:right;">${sk.junior||0}</td>
-      <td style="text-align:right;font-weight:700;color:#d97706;">${totaal}</td>
+      <td style="text-align:right;">${skCel('staf')}</td>
+      <td style="text-align:right;">${skCel('senior')}</td>
+      <td style="text-align:right;">${skCel('medior')}</td>
+      <td style="text-align:right;">${skCel('junior')}</td>
+      <td style="text-align:right;font-weight:700;color:#d97706;">${skCel('totaal')}</td>
     </tr>${mail}`;
   }).join('');
   const melding = zoek && !gefilterd.length
@@ -3281,7 +3286,7 @@ function uZetBackupDrempel(key, val) {
 // Is er al iets ingevoerd dat verloren kan gaan? Bepaalt o.a. of de backup-
 // herinnering en het dashboard al zin hebben bij een verse start.
 function uHeeftData() {
-  return !!(pkKaarten.length || wvRechters.length || wvZaken.length || wpWeekMailArchief.length ||
+  return !!(pkKaarten.length || wvRechters.length || wvZaken.length || wpWeekMailArchief.length || trPunten.length ||
     (typeof ovTaken !== 'undefined' && (ovTaken.length || ovOverlegtypen.length || ovBespreekpunten.length)));
 }
 // Zwaarte-badge voor zaaklijsten; waarschuwt bij ontbrekende/ongeldige zwaarte
@@ -4853,7 +4858,7 @@ function wvJaarrapportJaren() {
     if (z.datum) jaren.add(Number(String(z.datum).slice(0, 4)));
   });
   wvSnapshots.forEach(sn => { if (sn.datum) jaren.add(Number(sn.datum.slice(0, 4))); });
-  wpWeekMailArchief.forEach(m => { if (m.datum) jaren.add(Number(m.datum.slice(0, 4))); });
+  trPunten.forEach(m => jaren.add(wpArchiefJaar(m)));
   return [...jaren].filter(j => Number.isFinite(j) && j > 2000).sort((a, b) => b - a);
 }
 
@@ -4892,7 +4897,7 @@ function wvJaarrapport() {
   const dlt = wvBundelDoorlooptijd(afgesloten);
   const bundels = new Set(afgesloten.map(z => wvBundelKey(z))).size;
 
-  // Schrijfkast-verloop uit de weekpost
+  // Schrijfkast-verloop uit de Werkvoorraad
   const sk = trGetDedup()
     // Jaar van het weeknummer (wpArchiefJaar), niet van de verzenddatum: week 1 die op
     // 31 december is verstuurd hoort bij het nieuwe jaar
@@ -8372,8 +8377,12 @@ async function _autoBackupHerstelDoen(datum) {
 // een oudere backup zonder taken) blijven zoals ze zijn in plaats van leeg te worden.
 function uHerstelBackup(data) {
   const huidig = stateSerialize();
-  const ontbreekt = Object.keys(huidig).filter(k => k !== 'toolkitVersie' && !(k in data));
-  stateApply({ ...huidig, ...data });
+  const ontbreekt = Object.keys(huidig).filter(k => k !== 'toolkitVersie' && !(k in data) && !(k === 'werkvoorraad' && 'weekmails' in data));
+  const samen = { ...huidig, ...data };
+  // Backup van vóór de eigen opslag van de werkvoorraad: de cijfers zitten dan in het
+  // weekmailarchief van de backup en worden daaruit overgenomen (niet de huidige houden)
+  if ('weekmails' in data && !('werkvoorraad' in data)) delete samen.werkvoorraad;
+  stateApply(samen);
   prullenbakOpruimen();
   wvVerdelingActief = false; wvVerdelingWeek = null; wvVerdelingJaar = null; wvVerdelingOpslaan();
   uRenderAlles(); wpRenderMedSjablonen();
@@ -8447,6 +8456,7 @@ function stateSerialize() {
     neventakencat:      pkCategorieen,
     weekpost:           wpGetState(),
     weekmails:          wpWeekMailArchief,
+    werkvoorraad:       trPunten,
     wistjedatarchief:   wpWistJeDatArchief,
     medsjablonen:       wpMededelingenSjablonen,
     prullenbak:         {zaken:wvZakenPrullenbak,pk:pkPrullenbak},
@@ -8498,7 +8508,7 @@ function stateApply(data) {
   wvRechters=[]; wvZaken=[]; wvSnapshots=[]; wvVrijstellingCats=[]; wvVerdeelweken=[];
   wvZakenPrullenbak=[]; pkPrullenbak=[];
   pkKaarten=[]; pkCategorieen=[];
-  wpWeekMailArchief=[]; wpWistJeDatArchief=[];
+  wpWeekMailArchief=[]; wpWistJeDatArchief=[]; trPunten=[];
   ovOverlegtypen=[]; ovBespreekpunten=[]; ovVergaderingen=[]; ovTaken=[]; ovWeekpostNotities=[];
   wvGewichten={B:1.0,C:1.5,D:2.0}; wvMkVzBonus=0.5; wvMkVzTelling=WV_MK_VZ_TELLING_STANDAARD; wvBelastingMarge=0.15;
   wvKleurOnder='#16a34a'; wvKleurRond='#d97706'; wvKleurBoven='#dc2626';
@@ -8540,6 +8550,7 @@ function stateApply(data) {
   if (Array.isArray(data.vrijstellingcats))   wvVrijstellingCats  = data.vrijstellingcats;
   if (Array.isArray(data.verdeelweken))       wvVerdeelweken      = data.verdeelweken;
   if (Array.isArray(data.weekmails))          wpWeekMailArchief       = data.weekmails;
+  trLaadPunten(data); // vóór de weekpost: die leest hieruit
   if (Array.isArray(data.wistjedatarchief))   wpWistJeDatArchief      = data.wistjedatarchief;
   if (Array.isArray(data.medsjablonen))       wpMededelingenSjablonen = data.medsjablonen;
   if (Array.isArray(data.personeelskaarten))  pkKaarten               = data.personeelskaarten;
@@ -9029,7 +9040,7 @@ async function fileOpenMetControle(handle) {
     let bestandTijd = 0;
     try { bestandTijd = (await handle.getFile()).lastModified || 0; } catch(e) {}
     const browser = _stateUitLocalStorage();
-    const browserHeeftData = ['personeelskaarten','rechters','zaken','taken','weekmails'].some(k => Array.isArray(browser[k]) && browser[k].length);
+    const browserHeeftData = ['personeelskaarten','rechters','zaken','taken','weekmails','werkvoorraad'].some(k => Array.isArray(browser[k]) && browser[k].length);
     if (browserHeeftData && gewijzigd > bestandTijd + 2000) {
       fileToonVerschilKeuze(handle, gewijzigd, bestandTijd);
       return 'keuze';
@@ -9149,7 +9160,7 @@ const LS_VELDEN = [
   ['teamvz_belasting_marge','belastingMarge'], ['teamvz_belasting_kleur','belastingKleur'],
   ['teamvz_mk_leeftijd','mkLeeftijd'], ['teamvz_vooruitblik','vooruitblik'],
   ['teamvz_personeelskaarten','personeelskaarten'], ['teamvz_neventaken_cat','neventakencat'],
-  ['teamvz_weekpost','weekpost'], ['teamvz_weekmails','weekmails'],
+  ['teamvz_weekpost','weekpost'], ['teamvz_weekmails','weekmails'], ['teamvz_werkvoorraad','werkvoorraad'],
   ['teamvz_wistjedatarchief','wistjedatarchief'], ['teamvz_wp_med_sjablonen','medsjablonen'],
   ['teamvz_prullenbak','prullenbak'], ['teamvz_overlegtypen','overlegtypen'],
   ['teamvz_bespreekpunten','bespreekpunten'], ['teamvz_vergaderingen','vergaderingen'],
@@ -9591,6 +9602,60 @@ function wpRenderMedSjablonen() {
 // ================================================================
 // WERKVOORRAAD (schrijfkast trends)
 // ================================================================
+// Eén bron voor de schrijfkastcijfers: trPunten, per week één punt
+// { week, datum, schrijfkast: { staf, senior, medior, junior, totaal } }, nieuwste eerst.
+// Invoer alleen via Werkvoorraad; weekpost, startscherm en jaarrapport lezen hieruit.
+let trPunten = [];
+function trGetal(v) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(0, n) : 0; }
+function trSorteer() {
+  trPunten.sort((a, b) => wpArchiefSleutel(b) - wpArchiefSleutel(a) || (b.datum || '').localeCompare(a.datum || ''));
+}
+function trMaakPunt(week, datum, sk) {
+  const s = Object.fromEntries(wpSkKeys.map(k => [k, trGetal(sk[k])]));
+  const som = wpSkKeys.reduce((a, k) => a + s[k], 0);
+  // Heel oude weken kunnen alleen een totaal hebben, zonder verdeling
+  s.totaal = som || trGetal(sk.totaal);
+  return { week: String(week), datum: /^\d{4}-\d{2}-\d{2}$/.test(datum || '') ? datum : '', schrijfkast: s };
+}
+function trPuntVan(jaar, week) { return trPunten.find(p => wpArchiefSleutel(p) === jaar * 100 + week) || null; }
+function trPuntErvoor(p) {
+  const ma = wvDatumVanIsoWeek(wpArchiefJaar(p), Number(p.week));
+  if (!ma) return null;
+  ma.setDate(ma.getDate() - 7);
+  return trPuntVan(wpIsoJaar(ma), wpIsoWeek(ma));
+}
+// Inlezen. Bestanden van vóór versie 2026.12.3 bewaarden de cijfers in het weekmailarchief,
+// door elkaar: handmatige regels en verzonden mails. Daaruit wordt één keer dezelfde reeks
+// gemaakt als de grafiek altijd toonde (handmatig gaat vóór de mail van die week).
+function trLaadPunten(data) {
+  const geldig = m => m && typeof m === 'object' && m.schrijfkast && uWeekNrValide(m.week) !== null;
+  const maak = m => trMaakPunt(uWeekNrValide(m.week), m.datum, m.schrijfkast);
+  const heeft = m => trPunten.some(p => wpArchiefSleutel(p) === wpArchiefSleutel(m));
+  const handmatig = wpWeekMailArchief.filter(m => m && m.handmatig);
+  wpWeekMailArchief = wpWeekMailArchief.filter(m => !(m && m.handmatig));
+  const nieuweOpslag = Array.isArray(data.werkvoorraad);
+  if (nieuweOpslag) trPunten = data.werkvoorraad.filter(geldig).map(maak);
+  handmatig.filter(geldig).forEach(m => { if (!heeft(m)) trPunten.push(maak(m)); });
+  if (!nieuweOpslag) {
+    wpWeekMailArchief.filter(geldig).forEach(m => { if (!heeft(m)) trPunten.push(maak(m)); });
+    // Al getypt in een nog niet verzonden weekpost? Niet kwijtraken. (Gelijk aan vorige
+    // week = automatisch doorgeschoven, dus niet zelf ingevuld.)
+    const wp = data.weekpost, h = wp && wp.skHuidig, v = (wp && wp.skVorig) || {};
+    if (h && uWeekNrValide(wp.weeknummer) !== null && wpSkKeys.some(k => trGetal(h[k]) !== trGetal(v[k])) && wpSkKeys.some(k => trGetal(h[k]))) {
+      const punt = trMaakPunt(uWeekNrValide(wp.weeknummer), uDatumISO(), h);
+      if (!heeft(punt)) trPunten.push(punt);
+    }
+  }
+  trSorteer();
+}
+// Na elke wijziging: opslaan en alles wat de cijfers toont bijwerken.
+function trNaWijziging() {
+  trSorteer();
+  wpUpdate();
+  wpSaveNu();
+  trRender();
+}
+
 const trSeries = [
   { key: 'totaal', label: 'Totaal',           kleur: '#d97706', toon: true  },
   { key: 'staf',   label: 'Stafjurist',        kleur: '#1d4ed8', toon: false },
@@ -9648,8 +9713,7 @@ function trWeekGewijzigd() {
   const wk = uWeekNrValide(document.getElementById('tr-week')?.value);
   const datumEl = document.getElementById('tr-datum');
   if (!wk || !datumEl || datumEl.dataset.handmatig === '1') return;
-  let jaar = wpIsoJaar(new Date());
-  if (wk > wpIsoWeek(new Date())) jaar--;
+  const jaar = wpArchiefJaar({ week: wk, datum: uDatumISO() }); // zelfde regel als de weekpost
   const ma = wvDatumVanIsoWeek(jaar, wk);
   if (ma) { ma.setDate(ma.getDate() + 3); datumEl.value = uDatumISO(ma); }
 }
@@ -9664,13 +9728,10 @@ function trDatumGewijzigd() {
   }
 }
 
+// De reeks voor grafiek, historie en jaarrapport: oud → nieuw, per week één punt.
 function trGetDedup() {
   const byWeek = new Map();
-  for (const m of wpWeekMailArchief) {
-    const w = wpArchiefSleutel(m); // jaar + week: dezelfde week van een ander jaar is een ander punt
-    // Een handmatig datapunt gaat vóór een weekmail; van meerdere handmatige wint de nieuwste
-    if (!byWeek.has(w) || (m.handmatig && !byWeek.get(w).handmatig)) byWeek.set(w, m);
-  }
+  for (const p of trPunten) { const w = wpArchiefSleutel(p); if (!byWeek.has(w)) byWeek.set(w, p); }
   return [...byWeek.entries()].sort((a, b) => a[0] - b[0]).map(e => e[1]);
 }
 
@@ -9679,7 +9740,7 @@ function trRenderChart() {
   if (!el) return;
   const raw = trGetDedup();
   if (raw.length < 2) {
-    const bron = wpModuleActief ? 'verzend weekmails via De Weekpost' : 'voeg de cijfers per week toe via ➕ Handmatig toevoegen';
+    const bron = 'voer de cijfers per week in via ➕ Cijfers invoeren';
     el.innerHTML = `<div class="tr-leeg">${raw.length === 0 ? bron.charAt(0).toUpperCase() + bron.slice(1) + ' om hier de ontwikkeling te zien.' : 'Nog maar één datapunt — ' + bron + ' om een trend te zien.'}</div>`;
     return;
   }
@@ -9804,102 +9865,89 @@ function trAnnuleerEdit() {
 }
 
 function trVerwijder(i) {
-  const entry = trGetDedup()[i];
-  if (!entry || !entry.handmatig) return;
-  const idx = wpWeekMailArchief.indexOf(entry);
-  if (idx < 0) return;
-  wpWeekMailArchief.splice(idx, 1);
+  const punt = trGetDedup()[i];
+  if (!punt) return;
+  trEditingIndex = null;
+  trPunten = trPunten.filter(p => p !== punt);
   uLog('tr-datapunt-verwijderd');
-  wpSaveNu(); trRender();
-  uMeldingOngedaan(`Datapunt week ${entry.week} verwijderd`, () => {
-    wpWeekMailArchief.splice(idx, 0, entry); wpSorteerArchief(); wpSaveNu(); trRender();
+  trNaWijziging();
+  uMeldingOngedaan(`Cijfers van week ${wpEsc(punt.week)} verwijderd`, () => {
+    if (!trPunten.some(p => wpArchiefSleutel(p) === wpArchiefSleutel(punt))) trPunten.push(punt);
+    trNaWijziging();
   });
+}
+
+function trLeesInvoer(prefix) {
+  return Object.fromEntries(wpSkKeys.map(k => [k, document.getElementById(prefix + k)?.value]));
 }
 
 function trSlaEditOp() {
   if (trEditingIndex === null) return;
-  const entry = trGetDedup()[trEditingIndex];
-  if (!entry) return;
-  const week   = document.getElementById('tr-edit-week')?.value.trim();
-  if (uWeekNrValide(week) === null) { uLog('validatiefout', { actie: 'tr-bewerken', reden: 'ongeldig-week' }); uMelding('Vul een weeknummer tussen 1 en 53 in.', 'info'); return; }
-  const datum  = document.getElementById('tr-edit-datum')?.value  || entry.datum;
-  const staf   = parseInt(document.getElementById('tr-edit-staf')?.value)   || 0;
-  const senior = parseInt(document.getElementById('tr-edit-senior')?.value) || 0;
-  const medior = parseInt(document.getElementById('tr-edit-medior')?.value) || 0;
-  const junior = parseInt(document.getElementById('tr-edit-junior')?.value) || 0;
-  entry.week   = week;
-  entry.datum  = datum;
-  entry.schrijfkast = { staf, senior, medior, junior, totaal: staf+senior+medior+junior };
-  uLog('tr-datapunt-bewerkt');
-  wpSorteerArchief();
+  const punt = trGetDedup()[trEditingIndex];
+  if (!punt) return;
+  const week = uWeekNrValide(document.getElementById('tr-edit-week')?.value);
+  if (week === null) { uLog('validatiefout', { actie: 'tr-bewerken', reden: 'ongeldig-week' }); uMelding('Vul een weeknummer tussen 1 en 53 in.', 'info'); return; }
+  const nieuw = trMaakPunt(week, document.getElementById('tr-edit-datum')?.value || punt.datum, trLeesInvoer('tr-edit-'));
+  // Niet stilletjes over een andere week heen schrijven
+  if (trPunten.some(p => p !== punt && wpArchiefSleutel(p) === wpArchiefSleutel(nieuw))) {
+    uMelding(`Week ${week} van ${wpArchiefJaar(nieuw)} heeft al cijfers. Pas die week zelf aan, of verwijder hem eerst.`, 'info'); return;
+  }
+  trPunten = trPunten.map(p => p === punt ? nieuw : p);
   trEditingIndex = null;
-  wpSaveDebounced();
-  trRenderTabel();
-  wpRenderArchief();
+  uLog('tr-datapunt-bewerkt');
+  trNaWijziging();
+  trTerugNaarWeekpost(nieuw);
 }
 
-function trImporteerNaarWeekpost() {
-  const weekStr = document.getElementById('wp-weeknummer')?.value?.trim();
-  const week = parseInt(weekStr);
-  if (!week) { uMelding('Vul eerst het weeknummer in bij de weekpost.', 'info'); showViewByName('weekpost'); return; }
-  wpSorteerArchief();
-  // De nieuwste regel met dit weeknummer (archief staat nieuwste eerst), maar niet die van
-  // een jaar terug als deze week nog ontbreekt: meer dan een half jaar oud telt niet
-  // Zelfde punten als de grafiek en de historie (een handmatige correctie gaat voor)
-  const nu = new Date(), nuIdx = wpIsoJaar(nu) * 53 + wpIsoWeek(nu);
-  const lijst = trGetDedup(); // oud → nieuw
-  const huidig = lijst.filter(m => parseInt(m.week) === week && nuIdx - (wpArchiefJaar(m) * 53 + week) <= 26).pop();
-  // Vorige week = het eerstvolgende oudere punt (werkt ook over de jaarwisseling heen)
-  const vorig  = huidig && lijst[lijst.indexOf(huidig) - 1];
-  if (!huidig) { uMelding(`Geen werkvoorraaddata gevonden voor week ${week}.<br>Voeg het datapunt toe via Werkvoorraad → Historische data schrijfkast → Handmatig datapunt toevoegen.`, 'info'); return; }
-  const sk  = huidig.schrijfkast || {};
-  const skv = vorig?.schrijfkast || {};
-  const set = (id, val) => { const el = document.getElementById(id); if (el) { el.value = val ?? 0; } };
-  set('wp-sk-staf',       sk.staf   ?? 0);
-  set('wp-sk-senior',     sk.senior ?? 0);
-  set('wp-sk-medior',     sk.medior ?? 0);
-  set('wp-sk-junior',     sk.junior ?? 0);
-  set('wp-sk-staf-prev',  skv.staf   ?? 0);
-  set('wp-sk-senior-prev',skv.senior ?? 0);
-  set('wp-sk-medior-prev',skv.medior ?? 0);
-  set('wp-sk-junior-prev',skv.junior ?? 0);
-  wpUpdate();
+// Vanuit de weekpost: direct naar de invoer (of het bewerken) van die week, en na opslaan terug.
+let _trTerugWeek = null;
+function trInvoerenVoorWeek(jaar, week) {
+  showViewByName('werkvoorraad');
+  const tab = n => document.querySelector(`#view-werkvoorraad .tab[onclick*="'${n}'"]`);
+  const i = trGetDedup().findIndex(p => wpArchiefSleutel(p) === jaar * 100 + week);
+  if (i >= 0) { trEditingIndex = i; trTab('historie', tab('historie')); }
+  else {
+    trTab('toevoegen', tab('toevoegen'));
+    const ma = wvDatumVanIsoWeek(jaar, week); ma.setDate(ma.getDate() + 3);
+    const w = document.getElementById('tr-week'), d = document.getElementById('tr-datum');
+    w.value = week; w.dataset.auto = '';
+    d.value = uDatumISO(ma); d.dataset.auto = ''; d.dataset.handmatig = '';
+    document.getElementById('tr-staf').select();
+  }
+  _trTerugWeek = jaar * 100 + week;
+}
+function trTerugNaarWeekpost(punt) {
+  const terug = _trTerugWeek !== null && _trTerugWeek === wpArchiefSleutel(punt);
+  _trTerugWeek = null;
+  if (!terug || !wpModuleActief) return;
+  showViewByName('weekpost');
+  uMelding(`✓ Week ${wpEsc(punt.week)} staat in de Werkvoorraad en in de weekpost`, 'ok');
 }
 
 function trVoegHandmatigToe(bevestigd) {
-  const week = document.getElementById('tr-week')?.value.trim();
-  const datum = document.getElementById('tr-datum')?.value || uDatumISO();
-  if (uWeekNrValide(week) === null) { uLog('validatiefout', { actie: 'tr-toevoegen', reden: 'ongeldig-week' }); uMelding('Vul een weeknummer tussen 1 en 53 in.', 'info'); return; }
-  const staf   = parseInt(document.getElementById('tr-staf')?.value)  || 0;
-  const senior = parseInt(document.getElementById('tr-senior')?.value) || 0;
-  const medior = parseInt(document.getElementById('tr-medior')?.value) || 0;
-  const junior = parseInt(document.getElementById('tr-junior')?.value) || 0;
-  const totaal = staf + senior + medior + junior;
-  const nieuw = { week, datum, naam: '(handmatig)', schrijfkast: { staf, senior, medior, junior, totaal }, handmatig: true };
-  // Bestaat deze week (van dit jaar) al? Dan eerst vragen; een eerder handmatig punt wordt vervangen
+  const week = uWeekNrValide(document.getElementById('tr-week')?.value);
+  if (week === null) { uLog('validatiefout', { actie: 'tr-toevoegen', reden: 'ongeldig-week' }); uMelding('Vul een weeknummer tussen 1 en 53 in.', 'info'); return; }
+  const nieuw = trMaakPunt(week, document.getElementById('tr-datum')?.value || uDatumISO(), trLeesInvoer('tr-'));
+  // Bestaat deze week (van dit jaar) al? Dan eerst vragen
   const sleutel = wpArchiefSleutel(nieuw);
-  const bestaand = wpWeekMailArchief.filter(m => wpArchiefSleutel(m) === sleutel);
-  if (bestaand.length && !bevestigd) {
+  if (trPunten.some(p => wpArchiefSleutel(p) === sleutel) && !bevestigd) {
     uBevestig('Week bestaat al',
-      `Voor week ${wpEsc(week)} van ${wpArchiefJaar(nieuw)} is al een datapunt. Wil je het vervangen door deze cijfers? (Klopt het jaar niet, pas dan de datum aan.)`,
+      `Voor week ${week} van ${wpArchiefJaar(nieuw)} zijn al cijfers ingevoerd. Wil je ze vervangen door deze cijfers? (Klopt het jaar niet, pas dan de datum aan.)`,
       () => trVoegHandmatigToe(true), 'Vervangen');
     return;
   }
-  wpWeekMailArchief = wpWeekMailArchief.filter(m => !(m.handmatig && wpArchiefSleutel(m) === sleutel));
-  wpWeekMailArchief.push(nieuw);
-  wpSorteerArchief();
+  trPunten = trPunten.filter(p => wpArchiefSleutel(p) !== sleutel);
+  trPunten.push(nieuw);
   uLog('tr-datapunt-toegevoegd');
-  wpSaveNu();
   document.getElementById('tr-week').value   = '';
   document.getElementById('tr-datum').value  = '';
   document.getElementById('tr-datum').dataset.handmatig = '';
+  wpSkKeys.forEach(k => { document.getElementById('tr-' + k).value = 0; });
+  trNaWijziging();
   trVulVandaag();
-  document.getElementById('tr-staf').value   = 0;
-  document.getElementById('tr-senior').value = 0;
-  document.getElementById('tr-medior').value = 0;
-  document.getElementById('tr-junior').value = 0;
   const btn = document.querySelector('#tr-pane-toevoegen .btn-primary');
-  if (btn) { const t = btn.textContent; btn.textContent = '✓ Toegevoegd'; setTimeout(() => btn.textContent = t, 2000); }
+  if (btn) { btn.textContent = '✓ Toegevoegd'; setTimeout(() => btn.textContent = '+ Toevoegen', 2000); }
+  trTerugNaarWeekpost(nieuw);
 }
 
 function trRenderTabel() {
@@ -9924,9 +9972,7 @@ function trRenderTabel() {
         </td>
       </tr>`;
     }
-    const editKnop = m.handmatig
-      ? `<button class="btn-edit" onclick="trBewerk(${i})" title="Bewerk datapunt">✏️</button><button class="btn-edit" style="margin-left:2px;" onclick="trVerwijder(${i})" title="Verwijder datapunt">🗑</button>`
-      : '';
+    const editKnop = `<button class="btn-edit" onclick="trBewerk(${i})" title="Cijfers aanpassen">✏️</button><button class="btn-edit" style="margin-left:2px;" onclick="trVerwijder(${i})" title="Week verwijderen">🗑</button>`;
     return `<tr>
       <td style="font-weight:600;">Week ${wpEsc(String(m.week))}</td>
       <td style="color:#78716c;font-family:Arial,sans-serif;font-size:11px;">${wpEsc(m.datum||'')}</td>
@@ -11590,7 +11636,7 @@ document.addEventListener('keydown', function(e) {
             <ol class="hdl-steps">
               <li><p><strong>Personeelskaart</strong> — voeg alle teamleden toe met hun FTE, vrijstellingen en percentage handel/kanton.</p></li>
               <li><p><strong>Werklastverdeling</strong> — importeer rechters vanuit de Personeelskaart en begin met het registreren van zaken.</p></li>
-              <li><p><strong>Weekpost</strong> — stel de schrijfkast in en schrijf de eerste weekmail.</p></li>
+              <li><p><strong>Weekpost</strong> — schrijf de eerste weekmail; de schrijfkastcijfers vul je in bij Werkvoorraad.</p></li>
             </ol>
           </div>
           <div class="hdl-card">
@@ -11860,7 +11906,7 @@ document.addEventListener('keydown', function(e) {
         <section id="hdl-weekpost">
           <div class="hdl-section-header"><span class="hdl-section-icon">✉️</span><span class="hdl-section-title">Weekpost</span></div>
           <p style="font-family:Georgia,serif;font-size:14px;line-height:1.65;margin-bottom:14px;">Met de Weekpost stel je elke week de teammail op. Je vult de informatie in via het formulier, bekijkt een preview en verstuurt vanuit Outlook.</p>
-          <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span><strong>Geen weekmail in jouw team?</strong> Zet de weekpost uit via <kbd>⚙ Onderdelen</kbd> op het startscherm. De knop Weekpost, de tegel op het startscherm en <strong>📮 Weekpost</strong> bij Snel noteren verdwijnen dan; je gegevens blijven bewaard. De cijfers van de schrijfkast voor de Werkvoorraad voeg je dan zelf toe via <strong>Werkvoorraad → Handmatig datapunt toevoegen</strong>.</span></div>
+          <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span><strong>Geen weekmail in jouw team?</strong> Zet de weekpost uit via <kbd>⚙ Onderdelen</kbd> op het startscherm. De knop Weekpost, de tegel op het startscherm en <strong>📮 Weekpost</strong> bij Snel noteren verdwijnen dan; je gegevens blijven bewaard. De schrijfkast blijf je gewoon bijhouden bij <strong>Werkvoorraad</strong>.</span></div>
           <div class="hdl-card">
             <h3>Door de week verzamelen</h3>
             <p>Denk je door de week "dit moet in de weekmail"? Klik op <kbd>＋ Noteren</kbd> (of druk op <kbd>N</kbd>), typ het op en klik op <strong>📮 Weekpost</strong>. Bij het invullen van de weekpost staan die notities bovenaan klaar. Klik per notitie op de rubriek waar hij in moet (Bijzonderheid, Mededelingen, Wel en wee, Weekend of Wist je dat); de tekst komt daar als nieuwe regel te staan.</p>
@@ -11869,7 +11915,7 @@ document.addEventListener('keydown', function(e) {
             <h3>Weekmail invullen</h3>
             <ol class="hdl-steps">
               <li><p>Bovenaan staat één regel met <strong>weeknummer, je naam en het mailadres</strong>. Die vul je de eerste keer in; daarna klik je alleen op <kbd>✏️ wijzigen</kbd> als er iets verandert. Daar staat ook de <strong>aanhef</strong> ("Dag allemaal,").</p></li>
-              <li><p>Vul de <strong>schrijfkast</strong> in: hoeveel stukken zijn er beschikbaar per type rechter (staf, senior, medior, junior). De vergelijking met vorige week wordt automatisch berekend. Heb je de aantallen al ingevoerd in de Werkvoorraad? Klik dan op <kbd>↩ Uit werkvoorraad</kbd> om ze direct in te vullen.</p></li>
+              <li><p>De <strong>schrijfkast</strong> (stafjurist, senior, medior, junior) komt vanzelf uit de <strong>Werkvoorraad</strong>, met de vergelijking met vorige week. Staat de week er nog niet in, klik dan op <kbd>➕ Week … invoeren</kbd>; na het toevoegen kom je terug in de weekpost. Klopt er iets niet, klik dan op <kbd>✏️ Aanpassen in Werkvoorraad</kbd>. Zonder cijfers komt de tabel niet in de mail.</p></li>
               <li><p>Vul <strong>bijzonderheden</strong> in — dit verschijnt als de eerste alinea van de mail.</p></li>
               <li><p>Voeg een <strong>wist-je-dat</strong> toe (optioneel). Je kunt kiezen uit eerder gebruikte wetenswaardigheden via het archief.</p></li>
               <li><p>Voeg eventueel <strong>vrije tekst</strong> toe onderaan de mail.</p></li>
@@ -11883,7 +11929,7 @@ document.addEventListener('keydown', function(e) {
               <li><p>Klik op <kbd>📋 Kopieer naar klembord</kbd> en plak de mail in een nieuw Outlook-bericht, of…</p></li>
               <li><p>Klik op <kbd>📧 Openen in Outlook</kbd> om direct een nieuw e-mailbericht te openen met de mail als bijlage (.eml). Je kunt de mail dan nog aanpassen voordat je hem verstuurt.</p></li>
             </ol>
-            <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span>Na kopiëren of openen in Outlook vraagt de toolkit of de mail verstuurd is. Klik op <kbd>✓ Mail verstuurd — archiveren</kbd>: de mail gaat naar het archief en de weekpost staat direct klaar voor de volgende week (tekstvelden leeg, schrijfkast van deze week wordt "vorige week", weeknummer bijgewerkt).</span></div>
+            <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span>Na kopiëren of openen in Outlook vraagt de toolkit of de mail verstuurd is. Klik op <kbd>✓ Mail verstuurd — archiveren</kbd>: de mail gaat naar het archief en de weekpost staat direct klaar voor de volgende week (tekstvelden leeg, weeknummer bijgewerkt).</span></div>
             <p style="margin-top:8px"><strong>Afsluiting:</strong> onderaan het formulier staat de laatste regel van de mail ("Fijn weekend alvast, en tot maandag!"). Pas hem aan bij een lang weekend of een andere verzenddag; hij blijft staan tot je hem weer wijzigt.</p>
           </div>
           <div class="hdl-card">
@@ -11907,15 +11953,15 @@ document.addEventListener('keydown', function(e) {
 
         <section id="hdl-werkvoorraad">
           <div class="hdl-section-header"><span class="hdl-section-icon">📈</span><span class="hdl-section-title">Werkvoorraad</span></div>
-          <p style="font-family:Georgia,serif;font-size:14px;line-height:1.65;margin-bottom:14px;">De Werkvoorraad toont twee grafieken: de <strong>schrijfkast</strong> over de tijd (gevoed vanuit het weekpostarchief) en de <strong>verdeling per week</strong> (gevoed vanuit de afgeronde verdeelweken).</p>
+          <p style="font-family:Georgia,serif;font-size:14px;line-height:1.65;margin-bottom:14px;">De Werkvoorraad toont twee grafieken: de <strong>schrijfkast</strong> over de tijd (de cijfers die je hier per week invoert) en de <strong>verdeling per week</strong> (gevoed vanuit de afgeronde verdeelweken).</p>
           <div class="hdl-card">
-            <h3>Handmatig datapunt toevoegen</h3>
-            <p>Als je historische schrijfkaststanden hebt die nog niet in het weekpostarchief staan, kun je die handmatig invoeren via het tabblad <strong>Handmatig toevoegen</strong>. Datum en weeknummer staan standaard op vandaag; kies je een andere datum, dan past het weeknummer zich vanzelf aan.</p>
+            <h3>Cijfers invoeren</h3>
+            <p>De schrijfkastcijfers vul je op één plek in: het tabblad <strong>➕ Cijfers invoeren</strong>. De weekpost, het startscherm en het jaarrapport nemen ze hier over. Datum en weeknummer staan standaard op vandaag; kies je een andere datum, dan past het weeknummer zich vanzelf aan.</p>
             <ol class="hdl-steps">
-              <li><p>Vul weeknummer, staf en senior in (medior en junior zijn optioneel).</p></li>
-              <li><p>Klik op <kbd>+ Toevoegen</kbd>.</p></li>
+              <li><p>Controleer het weeknummer en vul staf, senior, medior en junior in.</p></li>
+              <li><p>Klik op <kbd>+ Toevoegen</kbd>. Heeft de week al cijfers, dan vraagt de toolkit of je ze wilt vervangen.</p></li>
             </ol>
-            <p>Handmatig toegevoegde datapunten zijn op het tabblad <strong>Historie</strong> te bewerken (✏️) of te verwijderen (🗑). Een handmatig datapunt gaat vóór de weekmail van dezelfde week; voeg je voor een week een nieuw punt toe, dan vervangt dat het vorige. Typ je een weeknummer, dan springt de datum naar die week — klopt het jaar niet, pas dan de datum aan.</p>
+            <p>Op het tabblad <strong>Historie</strong> kun je elke week aanpassen (✏️) of verwijderen (🗑). Een al verzonden weekmail verandert daar niet door: het archief bewaart de cijfers zoals ze verstuurd zijn. Typ je een weeknummer, dan springt de datum naar die week — klopt het jaar niet, pas dan de datum aan.</p>
           </div>
         </section>
 
@@ -11964,7 +12010,7 @@ document.addEventListener('keydown', function(e) {
               <dt>Snapshot</dt>
               <dd>Een momentopname van de verdeling. De toolkit legt er automatisch één per week vast; je kunt er ook zelf een opslaan.</dd>
               <dt>Schrijfkast</dt>
-              <dd>Het aantal open dossiers bij de juristen, per categorie. Je vult het in de weekpost in (of met de hand bij Werkvoorraad); de werkvoorraad toont het verloop.</dd>
+              <dd>Het aantal open dossiers bij de juristen, per categorie. Je vult het in bij Werkvoorraad; die toont het verloop en de weekpost neemt de cijfers over.</dd>
             </dl>
           </div>
         </section>
