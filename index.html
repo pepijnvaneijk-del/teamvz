@@ -1339,8 +1339,11 @@
 // ================================================================
 // VERSIE & CHANGELOG
 // ================================================================
-const TOOLKIT_VERSIE = '2026.12.3';
+const TOOLKIT_VERSIE = '2026.12.4';
 const TOOLKIT_CHANGELOG = [
+  { versie: '2026.12.4', datum: 'december 2026', releasedatum: '27-12-2026', items: [
+    '<strong>Beter beveiligd:</strong> ook getallen, datums en kleuren in een databestand dat buiten de toolkit is gewijzigd, kunnen geen code meer bevatten. Voor normaal gebruik verandert er niets',
+  ]},
   { versie: '2026.12.3', datum: 'december 2026', releasedatum: '22-12-2026', items: [
     '<strong>Schrijfkastcijfers op één plek:</strong> je vult ze alleen nog in bij Werkvoorraad → ➕ Cijfers invoeren. De weekpost neemt de cijfers van deze en vorige week daar vanzelf uit over. Ontbreekt de week, dan breng je hem met één klik in en kom je daarna terug in de weekpost',
     'Je bestaande cijfers zijn overgenomen, ook die uit eerder verzonden weekmails. Alle weken zijn nu aan te passen of te verwijderen bij Werkvoorraad → Historie; verzonden weekmails veranderen daar niet door',
@@ -8485,7 +8488,10 @@ function stateIdFout(data) {
     if (fout) return;
     if (Array.isArray(v)) { v.forEach(x => loop(x, pad, idVeld)); return; }
     if (v && typeof v === 'object') {
-      for (const k of Object.keys(v)) loop(v[k], pad ? pad + '.' + k : k, _STATE_ID_SLEUTEL.test(k));
+      for (const k of Object.keys(v)) {
+        if (/[<>"'`\\]/.test(k)) { fout = pad || 'veldnaam'; return; } // veldnamen maakt de toolkit ook zelf
+        loop(v[k], pad ? pad + '.' + k : k, _STATE_ID_SLEUTEL.test(k));
+      }
       return;
     }
     if (idVeld && !okId(v)) fout = pad;
@@ -8498,10 +8504,31 @@ function stateIdFout(data) {
   return fout ? 'het bestand bevat een ongeldig intern kenmerk (bij "' + fout + '"). Mogelijk is het buiten de toolkit gewijzigd; het is daarom niet ingelezen' : '';
 }
 
+// Velden met een vaste vorm (getal, datum, kleur, keuzewaarde) worden ook zonder escaping
+// getoond. Staat er in een buiten de toolkit gewijzigd bestand toch andere tekst in, dan wordt
+// een getalveld een getal en verliezen de andere velden de tekens waarmee je code kunt maken.
+// Vrije tekst (namen, notities, …) blijft letterlijk staan: die gaat overal door wvEsc.
+// Een nieuw veld met een vaste vorm hoort in een van deze twee lijsten.
+const _STATE_GETAL = new Set(('B C D E MK eenvoudig normaal complex punten letop oud belastingMarge mkVzBonus mkVzTelling ' +
+  'vooruitblik fte effFTE eFte handel_pct kanton_pct volgorde jaar week weeknummer norm verschil totaal totaalEffFTE totaalEFte ' +
+  'totaalPunten staf senior medior junior verdeeljaar verdeelweek').split(' '));
+const _STATE_VAST = new Set(('onder rond boven letopKleur oudKleur van tot afwezigSinds zwaarte type gebied rol categorie ' +
+  'kanton_categorieen type_aanstelling afsluitwijze afsluit_batch afgesloten_op deadline toolkitVersie').split(' '));
+function stateSchoon(v, sleutel) {
+  // Ter plekke bijwerken (geen kopie): alleen vervalste waarden veranderen
+  if (Array.isArray(v)) { v.forEach((x, i) => { const n = stateSchoon(x, sleutel); if (n !== x) v[i] = n; }); return v; }
+  if (v && typeof v === 'object') { for (const k of Object.keys(v)) { const n = stateSchoon(v[k], k); if (n !== v[k]) v[k] = n; } return v; }
+  if (typeof v !== 'string' || v === '') return v;
+  if (_STATE_GETAL.has(sleutel)) return /^\s*[-+]?\d*[.,]?\d+\s*$/.test(v) ? v : (parseFloat(v) || 0);
+  if (_STATE_VAST.has(sleutel) || /datum|Datum/.test(sleutel || '')) return v.replace(/[<>"'`\\]/g, '');
+  return v;
+}
+
 function stateApply(data) {
   // Eerst controleren, vóór er iets gereset wordt: bij een fout blijven de huidige gegevens staan
   const idFout = stateIdFout(data);
   if (idFout) throw new Error(idFout);
+  stateSchoon(data);
   // Reset naar defaults (zelfde set als de bestandslaad-reset). wpMededelingenSjablonen,
   // ovRechterNotities en de weekpost-state worden bewust niet gereset — die worden alleen
   // overschreven als het veld aanwezig is (behoud van bestaand gedrag).
