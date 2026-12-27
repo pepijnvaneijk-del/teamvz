@@ -516,7 +516,9 @@
   .file-overlay-box {
     background: white; border-radius: 16px; padding: 36px 32px;
     max-width: 420px; width: 90%; box-shadow: 0 12px 48px rgba(0,0,0,0.3); text-align: center;
+    max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box;
   }
+  .onderdeel-uit { display: none !important; }
   .file-overlay-icon { font-size: 44px; margin-bottom: 14px; }
   .file-overlay-title { font-family: Arial, sans-serif; font-size: 18px; font-weight: 700; color: #1c1917; margin-bottom: 10px; }
   .file-overlay-desc { font-family: Arial, sans-serif; font-size: 13px; color: #78716c; line-height: 1.65; margin-bottom: 22px; }
@@ -640,13 +642,13 @@
 <!-- MAIN NAVIGATION -->
 <div class="app-nav">
   <button class="app-nav-btn active" onclick="showView('home',this)" title="Overzicht">🏠<span class="nav-lbl"> Overzicht</span></button>
-  <button id="nav-btn-weekpost" class="app-nav-btn" style="position:relative;" onclick="showView('weekpost',this)" title="Weekpost">✉️<span class="nav-lbl"> Weekpost</span><span id="wp-concept-dot" title="Er staat een concept-weekmail klaar" style="display:none;position:absolute;top:7px;right:3px;width:7px;height:7px;background:#f59e0b;border-radius:50%;"></span></button>
-  <button class="app-nav-btn" onclick="showView('werklastverdeling',this)" title="Werklastverdeling">⚖️<span class="nav-lbl"> Werklastverdeling</span></button>
+  <button id="nav-btn-weekpost" data-onderdeel="weekpost" class="app-nav-btn" style="position:relative;" onclick="showView('weekpost',this)" title="Weekpost">✉️<span class="nav-lbl"> Weekpost</span><span id="wp-concept-dot" title="Er staat een concept-weekmail klaar" style="display:none;position:absolute;top:7px;right:3px;width:7px;height:7px;background:#f59e0b;border-radius:50%;"></span></button>
+  <button id="nav-btn-werklast" data-onderdeel="werklast" class="app-nav-btn" onclick="showView('werklastverdeling',this)" title="Werklastverdeling">⚖️<span class="nav-lbl"> Werklastverdeling</span></button>
   <button class="app-nav-btn" onclick="showView('personeelskaart',this)" title="Personeelskaart">👤<span class="nav-lbl"> Personeelskaart</span></button>
-  <button class="app-nav-btn" onclick="showView('werkvoorraad',this)" title="Werkvoorraad">📈<span class="nav-lbl"> Werkvoorraad</span></button>
-  <button id="nav-btn-overleggen" class="app-nav-btn" onclick="showView('overleggen',this)" title="Overleggen">🗓<span class="nav-lbl"> Overleggen</span></button>
+  <button id="nav-btn-werkvoorraad" data-onderdeel="werkvoorraad" class="app-nav-btn" onclick="showView('werkvoorraad',this)" title="Werkvoorraad">📈<span class="nav-lbl"> Werkvoorraad</span></button>
+  <button id="nav-btn-overleggen" data-onderdeel="overleggen" class="app-nav-btn" onclick="showView('overleggen',this)" title="Overleggen">🗓<span class="nav-lbl"> Overleggen</span></button>
   <div class="app-nav-spacer"></div>
-  <button class="app-nav-status status-none" id="nav-btn-noteren" onclick="ovNoteerOpen()" title="Snel een taak, bespreekpunt of notitie vastleggen (toets N)">＋<span class="nav-lbl"> Noteren</span></button>
+  <button class="app-nav-status status-none" id="nav-btn-noteren" data-onderdeel="overleggen weekpost" onclick="ovNoteerOpen()" title="Snel een taak, bespreekpunt of notitie vastleggen (toets N)">＋<span class="nav-lbl"> Noteren</span></button>
   <button class="app-nav-status status-none" onclick="uHandleidingOpen()" title="Gebruikshandleiding openen">📖<span class="nav-lbl"> Handleiding</span></button>
   <button class="app-nav-status status-none" id="backup-btn" onclick="fileDownloadBackup()" title="Nog geen backup gemaakt">💾<span class="nav-lbl"> Backup</span><span id="backup-dot" style="display:none;width:7px;height:7px;background:#f59e0b;border-radius:50%;vertical-align:middle;margin-left:4px;"></span></button>
   <button class="app-nav-status status-none" id="file-status" onclick="showFileOverlay()" title="Klik om databestand te beheren"><span id="file-status-text">📁 Geen bestand</span></button>
@@ -693,9 +695,9 @@
       <div style="min-width:0;">
         <div id="home-banners"></div>
         <div id="home-aandacht-balk"></div>
-        <div id="home-noteer"></div>
+        <div id="home-noteer" data-onderdeel="overleggen weekpost"></div>
         <div id="home-print-rij" style="text-align:right;margin-bottom:6px;">
-          <button class="btn btn-ghost" style="font-size:11px;padding:4px 12px;" onclick="onderdelenOpen()" title="Kies welke onderdelen (zoals de weekpost of kanton) je gebruikt">⚙ Onderdelen</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 12px;" onclick="onderdelenOpen()" title="Kies welke onderdelen je gebruikt">⚙ Onderdelen</button>
           <button class="btn btn-ghost" style="font-size:11px;padding:4px 12px;" onclick="homePrint()" title="Druk het dashboard af of bewaar het als PDF">🖨 Afdrukken</button>
         </div>
         <div id="home-dashboard" class="home-dashboard"></div>
@@ -771,7 +773,7 @@
         <textarea id="wp-welenwee" rows="4" oninput="wpUpdate()" placeholder="Typ hier..."></textarea>
       </div>
 
-      <div class="card">
+      <div class="card" data-onderdeel="werkvoorraad">
         <div class="card-title">📂 Schrijfkast <span style="font-family:Arial,sans-serif;font-size:11px;font-weight:400;color:#a8a29e;cursor:help;" title="Aantal zaken dat klaarligt om te worden verdeeld — nog niet aan een rechter toebedeeld">(?)</span></div>
         <div class="card-hint">Aantal open dossiers per categorie. De cijfers komen uit de <strong>Werkvoorraad</strong>; daar vul je ze in en pas je ze aan.</div>
         <div id="wp-sk-form"></div>
@@ -1189,14 +1191,14 @@
           <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px;" onclick="pkPrint()">🖨 Afdrukken</button>
         </div>
       </div>
-      <div class="card-hint" style="margin-top:0;">Overzicht van alle teamleden. Met <strong>＋ Verdeling</strong> zet je een teamlid in de werklastverdeling; wijzigingen daarna lopen vanzelf door.</div>
+      <div class="card-hint" style="margin-top:0;">Overzicht van alle teamleden.<span data-onderdeel="werklast"> Met <strong>＋ Verdeling</strong> zet je een teamlid in de werklastverdeling; wijzigingen daarna lopen vanzelf door.</span></div>
       <div id="pk-totalen"></div>
       <input type="text" id="pk-zoek" placeholder="Zoek op naam…" oninput="pkZoekterm=this.value;pkRender()" style="font-family:Arial,sans-serif;font-size:12px;padding:5px 10px;border:1px solid #d4cfc8;border-radius:6px;max-width:240px;margin-bottom:8px;">
       <div id="pk-lijst"></div>
       <div id="pk-prullenbak"></div>
       <div style="display:flex;gap:8px;margin-top:12px;">
         <button class="btn btn-ghost btn-block" onclick="pkAddKaart()">+ Teamlid toevoegen</button>
-        <button class="btn btn-ghost btn-block" onclick="pkImporteerTeam()">＋ Heel team naar de verdeling</button>
+        <button class="btn btn-ghost btn-block" data-onderdeel="werklast" onclick="pkImporteerTeam()">＋ Heel team naar de verdeling</button>
       </div>
     </div>
     <div class="card" style="margin-bottom:12px;cursor:pointer;" onclick="pkToggleVrijstCatSectie()">
@@ -1243,7 +1245,7 @@
         <div class="tr-legend" id="tr-legend"></div>
         <div id="tr-chart"></div>
       </div>
-      <div class="card">
+      <div class="card" data-onderdeel="werklast">
         <div class="card-title">Verdeling per week</div>
         <div class="card-hint">Vastgelegd via "Week afronden" in de werklastverdeling. Klik op een categorie om de lijn aan of uit te zetten.</div>
         <div class="tr-legend" id="tr-verdeel-legend"></div>
@@ -1339,8 +1341,12 @@
 // ================================================================
 // VERSIE & CHANGELOG
 // ================================================================
-const TOOLKIT_VERSIE = '2026.12.4';
+const TOOLKIT_VERSIE = '2026.12.5';
 const TOOLKIT_CHANGELOG = [
+  { versie: '2026.12.5', datum: 'december 2026', releasedatum: '27-12-2026', items: [
+    '<strong>Kies zelf je onderdelen:</strong> via <strong>⚙ Onderdelen</strong> op het startscherm zet je nu ook de Werklastverdeling, Werkvoorraad en Overleggen &amp; taken aan of uit, naast de Weekpost. Wat uit staat verdwijnt uit beeld; je gegevens blijven bewaard. Alles staat aan totdat je zelf iets uitzet',
+    'Kanton is een keuze binnen de Werklastverdeling. De afwezigheid van rechters hoort ook bij dat onderdeel',
+  ]},
   { versie: '2026.12.4', datum: 'december 2026', releasedatum: '27-12-2026', items: [
     '<strong>Beter beveiligd:</strong> ook getallen, datums en kleuren in een databestand dat buiten de toolkit is gewijzigd, kunnen geen code meer bevatten. Voor normaal gebruik verandert er niets',
   ]},
@@ -1791,7 +1797,7 @@ function homeRenderAandacht() {
   const alerts = [];
   const now = Date.now();
   // Alleen handel-rechters, consistent met spreiding-widget en ranglijst
-  const handelR = wvRechters.filter(r => wvIsRechterRol(r) && wvIsHandelRechter(r));
+  const handelR = uAan('werklast') ? wvRechters.filter(r => wvIsRechterRol(r) && wvIsHandelRechter(r)) : [];
 
   // Afwezig met actieve zaken
   handelR.filter(r => wvIsAfwezig(r)).forEach(r => {
@@ -1811,7 +1817,7 @@ function homeRenderAandacht() {
   }));
 
   // Spreiding: zelfde oordeel als de evenredige verdeling (wvHandelVerdeelData + wvMargeStatus)
-  (wvHandelVerdeelData()?.data || []).forEach(d => {
+  (uAan('werklast') && wvHandelVerdeelData()?.data || []).forEach(d => {
     if (wvIsAfwezig(d.r)) return;
     const st = wvMargeStatus(d);
     const pct = Math.abs(Math.round(wvAfwijkingPct(d) * 100)) + '%';
@@ -1905,7 +1911,7 @@ function _homeRender() {
   homeRenderAandacht();
 
   const browserWaarschuwing = !wvFileHandle ? `<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-family:Arial,sans-serif;font-size:13px;display:flex;align-items:flex-start;gap:12px;"><span style="font-size:18px;flex-shrink:0;">⚠️</span><div><strong>Data wordt tijdelijk opgeslagen in de browser.</strong><br>Als je de browsercache leegt of een andere browser gebruikt, ben je alle data kwijt. <button onclick="showFileOverlay()" style="background:none;border:none;color:#b45309;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:inherit;">Koppel een bestand →</button></div></div>` : '';
-  const aanDeslag = pkKaarten.length === 0 ? `<div style="background:#f0fdf4;border:1px solid #16a34a;border-radius:8px;padding:14px 16px;margin-bottom:16px;font-family:Arial,sans-serif;font-size:13px;"><div style="font-weight:700;color:#14532d;margin-bottom:8px;">👋 Welkom! Begin hier:</div><ol style="margin:0;padding-left:20px;color:#166534;line-height:2;"><li><strong>Personeelskaart</strong> — voeg alle teamleden toe <button onclick="showViewByName('personeelskaart')" style="background:none;border:none;color:#16a34a;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:inherit;">→ open</button></li><li><strong>Werklastverdeling</strong> — zet je team in de verdeling (＋ Verdeling) en begin met verdelen <button onclick="showViewByName('werklastverdeling')" style="background:none;border:none;color:#16a34a;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:inherit;">→ open</button></li>${wpModuleActief ? `<li><strong>Weekpost</strong> — stel je naam in en maak je eerste weekmail <button onclick="showViewByName('weekpost')" style="background:none;border:none;color:#16a34a;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:inherit;">→ open</button></li>` : ''}</ol></div>` : '';
+  const aanDeslag = pkKaarten.length === 0 ? `<div style="background:#f0fdf4;border:1px solid #16a34a;border-radius:8px;padding:14px 16px;margin-bottom:16px;font-family:Arial,sans-serif;font-size:13px;"><div style="font-weight:700;color:#14532d;margin-bottom:8px;">👋 Welkom! Begin hier:</div><ol style="margin:0;padding-left:20px;color:#166534;line-height:2;"><li><strong>Personeelskaart</strong> — voeg alle teamleden toe <button onclick="showViewByName('personeelskaart')" style="background:none;border:none;color:#16a34a;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:inherit;">→ open</button></li>${uAan('werklast') ? `<li><strong>Werklastverdeling</strong> — zet je team in de verdeling (＋ Verdeling) en begin met verdelen <button onclick="showViewByName('werklastverdeling')" style="background:none;border:none;color:#16a34a;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:inherit;">→ open</button></li>` : ''}${uAan('weekpost') ? `<li><strong>Weekpost</strong> — stel je naam in en maak je eerste weekmail <button onclick="showViewByName('weekpost')" style="background:none;border:none;color:#16a34a;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:inherit;">→ open</button></li>` : ''}</ol></div>` : '';
   homeRenderNoteer();
   const bannersEl = document.getElementById('home-banners');
   if (bannersEl) bannersEl.innerHTML = aanDeslag + browserWaarschuwing;
@@ -1947,7 +1953,7 @@ function _homeRender() {
   }
   let wpAlert='', wpAlertOk=false;
   // Schrijfkast: altijd de laatste stand uit de Werkvoorraad, vergeleken met de week ervóór
-  const skReeks = trGetDedup();
+  const skReeks = uAan('werkvoorraad') ? trGetDedup() : [];
   const skNu = skReeks[skReeks.length - 1], skEerder = skNu && trPuntErvoor(skNu);
   if (skNu) wpSub += `<br>Schrijfkast week ${trGetal(skNu.week)}: ${skTotaal(skNu.schrijfkast)} zaken`;
   if (skNu && skEerder) {
@@ -1994,7 +2000,7 @@ function _homeRender() {
     ? `${pkTeam.length} teaml${pkTeam.length===1?'id':'eden'} · contract ${totFte.toFixed(2).replace('.',',')}<br>Overhead: ${totOverhead.toFixed(2).replace('.',',')} FTE (${ovPct}%)`
     : 'Nog geen personeelskaarten';
   let trendHtml = '';
-  if (wvSnapshots.length >= 2) {
+  if (uAan('werklast') && wvSnapshots.length >= 2) {
     const diff = wvSnapshots[0].totaalEffFTE - wvSnapshots[1].totaalEffFTE;
     if (Math.abs(diff) >= 0.05) {
       const pijl = diff>0 ? '↑' : '↓';
@@ -2037,16 +2043,16 @@ function _homeRender() {
   }).slice(-26);
   const snapRaw = [...wvSnapshots].reverse().map(s=>({label:`W${s.week}`,val:s.totaalPunten})).slice(-26);
   const leegTekst = `<p style="font-family:Arial,sans-serif;font-size:11px;color:#a8a29e;padding:20px 0;text-align:center;margin:0;">Nog te weinig data om een trend te tonen</p>`;
-  const grafiekRij = (skRaw.length>=2||snapRaw.length>=2) ? `
+  const grafieken = [
+    uAan('werkvoorraad') && ['📂 Schrijfkast — totaal open zaken', skRaw, '#f59e0b'],
+    uAan('werklast') && ['⚖️ Werklastverdeling — totaal punten', snapRaw, '#78716c', v=>v.toFixed(1).replace('.',',')],
+  ].filter(Boolean);
+  const grafiekRij = grafieken.some(g => g[1].length >= 2) ? `
     <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-      <div class="dash-widget">
-        <div class="dash-widget-title">📂 Schrijfkast — totaal open zaken</div>
-        ${skRaw.length>=2?homeMkSpark(skRaw,'#f59e0b'):leegTekst}
-      </div>
-      <div class="dash-widget">
-        <div class="dash-widget-title">⚖️ Werklastverdeling — totaal punten</div>
-        ${snapRaw.length>=2?homeMkSpark(snapRaw,'#78716c',v=>v.toFixed(1).replace('.',',')):leegTekst}
-      </div>
+      ${grafieken.map(([titel, reeks, kleur, fmt]) => `<div class="dash-widget">
+        <div class="dash-widget-title">${titel}</div>
+        ${reeks.length>=2?homeMkSpark(reeks,kleur,fmt):leegTekst}
+      </div>`).join('')}
     </div>` : '';
 
   // Widget 5 — Spreiding per rechter: afwijking t.o.v. het evenredige aandeel (0 = precies
@@ -2151,7 +2157,7 @@ function _homeRender() {
 
   // Widget — Kanton (alleen bij ingeschakelde module): beide balansen per rechter
   let kantonWidget = '';
-  if (wvKantonActief) {
+  if (wvKantonActief && uAan('werklast')) {
     // Beide balansen komen uit dezelfde berekening als de ranglijsten
     const hMap = new Map((wvHandelVerdeelData()?.data || []).map(d => [d.r.id, d]));
     const kMap = new Map((wvKantonVerdeelData()?.data || []).map(d => [d.r.id, d]));
@@ -2181,16 +2187,18 @@ function _homeRender() {
     kantonWidget = '<div class="dash-widget dash-widget-link" onclick="homeNaarKanton()" tabindex="0" role="button"><div class="dash-widget-title">🏛 Handel &amp; kanton per rechter</div>' + kantonInhoud + '</div>';
   }
 
+  const wl = uAan('werklast');
   el.innerHTML =
-    (wpModuleActief ? w('✉️', 'Laatste weekpost',  wpHoofd,  wpSub,   '',        'weekpost',          alrt(wpAlert,wpAlertOk), 'homeNaarWeekpostArchief()') : '') +
-    w('⚖️', 'Werklastverdeling', wvHoofd,  wvSub,   '',        'werklastverdeling', alrt(wvAlert),           'homeNaarWvActief()') +
+    (uAan('weekpost') ? w('✉️', 'Laatste weekpost',  wpHoofd,  wpSub,   '',        'weekpost',          alrt(wpAlert,wpAlertOk), 'homeNaarWeekpostArchief()') : '') +
+    (wl ? w('⚖️', 'Werklastverdeling', wvHoofd,  wvSub,   '',        'werklastverdeling', alrt(wvAlert),           'homeNaarWvActief()') : '') +
     kantonWidget +
     w('👤', 'Teamcapaciteit',    capHoofd, capSub, trendHtml, 'personeelskaart',   alrt(capAlert)) +
+    (!wl ? '' :
     w('📊', 'Intensiteit',       intHoofd, intSub,  '',        'werklastverdeling', alrt(intAlert,intAlertOk)) +
     '<div class="dash-widget"><div class="dash-widget-title">⚖️ Spreiding rechters</div>' + spreidingHtml + '</div>' +
     '<div class="dash-widget"><div class="dash-widget-title">📥 Aanvoer per week</div>' + aanvoerHtml + '</div>' +
-    '<div class="dash-widget dash-widget-link" onclick="homeNaarWvTeam()" tabindex="0" role="button"><div class="dash-widget-title">🏖 Afwezigheden</div>' + afwHtml + '</div>' +
-    '<div class="dash-widget dash-widget-link" onclick="homeNaarOvTaken()" tabindex="0" role="button"><div class="dash-widget-title">☑️ Taken' + (tkOpen.length ? ' — ' + tkOpen.length + ' open' : '') + '</div>' + tkHtml + tkAlert + '</div>' +
+    '<div class="dash-widget dash-widget-link" onclick="homeNaarWvTeam()" tabindex="0" role="button"><div class="dash-widget-title">🏖 Afwezigheden</div>' + afwHtml + '</div>') +
+    (uAan('overleggen') ? '<div class="dash-widget dash-widget-link" onclick="homeNaarOvTaken()" tabindex="0" role="button"><div class="dash-widget-title">☑️ Taken' + (tkOpen.length ? ' — ' + tkOpen.length + ' open' : '') + '</div>' + tkHtml + tkAlert + '</div>' : '') +
     grafiekRij;
 }
 
@@ -2203,7 +2211,7 @@ function homeNaarKanton() {
 // bovenaan aan de open verdeling.
 let _wvVerlatenGevraagd = false;
 function showView(name, btn) {
-  if (wvVerdelingActief && name !== 'werklastverdeling' && !_wvVerlatenGevraagd) {
+  if (wvVerdelingActief && uAan('werklast') && name !== 'werklastverdeling' && !_wvVerlatenGevraagd) {
     uBevestig('Verdeling verlaten',
       `Verdeling week <strong>${wvVerdelingWeek}</strong> is nog bezig. Wil je de werklastverdeling verlaten? De verdeling blijft openstaan; bovenaan zie je een herinnering.`,
       () => { _wvVerlatenGevraagd = true; _showView(name, btn); }, 'Verlaten', { primair: true, nee: 'Blijven' });
@@ -2216,7 +2224,7 @@ function wvRenderVerdelingBalk() {
   const el = document.getElementById('wv-verdeling-balk');
   if (!el) return;
   const scherm = document.querySelector('.view.active')?.id;
-  if (!wvVerdelingActief || wvVerdelingWeek == null || scherm === 'view-werklastverdeling') { el.style.display = 'none'; return; }
+  if (!uAan('werklast') || !wvVerdelingActief || wvVerdelingWeek == null || scherm === 'view-werklastverdeling') { el.style.display = 'none'; return; }
   el.innerHTML = `<span style="font-size:16px;">🗓</span>
     <span><strong>Verdeling week ${wvEsc(String(wvVerdelingWeek))} staat nog open.</strong></span>
     <button class="btn btn-ghost btn-klein" style="padding:4px 10px;margin-left:auto;" onclick="wvNaarVerdelen()">Terug naar verdelen</button>
@@ -2229,6 +2237,8 @@ function wvNaarVerdelen() {
 }
 
 function _showView(name, btn) {
+  // Vangnet: een verwijzing naar een uitgezet onderdeel komt op het startscherm uit
+  if (ONDERDELEN.some(o => o.view === name && !uAan(o.key))) { name = 'home'; btn = document.querySelector('.app-nav-btn'); }
   if (name !== 'personeelskaart' && typeof pkRuimNaamlozeOp === 'function') pkRuimNaamlozeOp();
   if (typeof ovAutoSaveEditState === 'function') ovAutoSaveEditState();
   ovUpdateNavBadge();
@@ -2240,7 +2250,7 @@ function _showView(name, btn) {
   document.getElementById('app-title').textContent = VIEW_TITLES[name] || name;
   updateAppHeaderRight(name);
   uLog('view-geopend', { view: name });
-  if (name === 'home') wvVerdeelCacheTijdens(() => { wvAutoSnapshot(); homeRender(); });
+  if (name === 'home') wvVerdeelCacheTijdens(() => { if (uAan('werklast')) wvAutoSnapshot(); homeRender(); });
   if (name === 'weekpost') {
     wpRenderNotities();
     wpBasisZetStand(); wpRenderBasis(); wpUpdateSchrijfkast();
@@ -2363,7 +2373,7 @@ const wpSkKeys = wpSkCats.map(c => c.key);
 // huidig/vorig zijn null als die week daar (nog) niet is ingevuld.
 function wpSkStand() {
   const week = uWeekNrValide(wpVal('wp-weeknummer'));
-  if (week === null) return { week: null, jaar: null, vorigeWeek: null, huidig: null, vorig: null };
+  if (week === null || !uAan('werkvoorraad')) return { week, jaar: null, vorigeWeek: null, huidig: null, vorig: null };
   const jaar = wpArchiefJaar({ week, datum: uDatumISO() });
   const ma = wvDatumVanIsoWeek(jaar, week); ma.setDate(ma.getDate() - 7);
   return {
@@ -2372,6 +2382,8 @@ function wpSkStand() {
     vorig:  trPuntVan(wpIsoJaar(ma), wpIsoWeek(ma))?.schrijfkast || null,
   };
 }
+// De oproep hoort bij de schrijfkast: zonder Werkvoorraad vervalt dat hele onderdeel
+function wpSkOproep() { return uAan('werkvoorraad') ? wpVal('wp-sk-oproep') : ''; }
 // Rijen (per categorie + totaal) voor formulier, preview en mail: één berekening.
 function wpSkRijen(skH, skV) {
   const rijen = wpSkCats.map(c => ({ key: c.key, label: c.label, h: trGetal(skH[c.key]), v: skV ? trGetal(skV[c.key]) : null }));
@@ -2389,7 +2401,7 @@ function wpUpdateSchrijfkast() {
     dEl.textContent = r.d.tekst; dEl.className = r.d.klasse;
   });
   // Zonder cijfers geen tabel in de mail; zonder cijfers én oproep vervalt het hele onderdeel
-  const oproep = wpVal('wp-sk-oproep');
+  const oproep = wpSkOproep();
   const toon = (id, aan) => { const el = document.getElementById(id); if (el) el.style.display = aan ? '' : 'none'; };
   toon('wp-p-sk-tabel', !!st.huidig);
   toon('wp-p-schrijfkast-section', !!st.huidig || !!oproep);
@@ -2397,7 +2409,7 @@ function wpUpdateSchrijfkast() {
   document.getElementById('wp-p-sk-oproep').innerHTML = wpRichBr(oproep);
 
   const form = document.getElementById('wp-sk-form');
-  if (!form) return;
+  if (!form || !uAan('werkvoorraad')) return;
   const knop = (week, jaar, tekst, klasse) => `<button class="btn ${klasse}" style="font-size:12px;padding:6px 14px;" onclick="trInvoerenVoorWeek(${jaar},${week})">${tekst}</button>`;
   if (st.week === null) {
     form.innerHTML = '<div class="waarschuwing">Vul bovenaan eerst een geldig weeknummer in.</div>';
@@ -2544,7 +2556,7 @@ function wpArchiveerWeekmail() {
     naam:          wpVal('wp-naam'),
     schrijfkast:   st.huidig ? { ...st.huidig } : null,
     skVorig:       st.vorig ? { ...st.vorig } : null,
-    oproep:        wpVal('wp-sk-oproep'),
+    oproep:        wpSkOproep(),
     aanhef:        wpAanhef(),
     afsluiting:    wpAfsluiting(),
     mededelingen:  wpVal('wp-mededelingen'),
@@ -2673,7 +2685,7 @@ function wpUpdate() {
 
 function wpGetSchrijfkastPlain() {
   const st = wpSkStand();
-  const oproep = wpPlain(wpVal('wp-sk-oproep'));
+  const oproep = wpPlain(wpSkOproep());
   if (!st.huidig) return oproep;
   const streep = '────────────────────────────────────────────────────────';
   const lines = ['Categorie                 Deze wk   Vorige wk   Verloop', streep];
@@ -2726,7 +2738,7 @@ function wpGetHtmlMail(d) {
   const g = (veld, id) => d ? String(d[veld] || '').trim() : wpVal(id);
   const week=g('week','wp-weeknummer'), naam=g('naam','wp-naam'), bij=g('bijzonderheid','wp-bijzonderheid');
   const ww=g('welenwee','wp-welenwee'), meded=g('mededelingen','wp-mededelingen');
-  const oproep=g('oproep','wp-sk-oproep'), weekend=g('weekend','wp-weekend'), wjd=g('wistjedat','wp-wistjedat');
+  const oproep=d ? g('oproep') : wpSkOproep(), weekend=g('weekend','wp-weekend'), wjd=g('wistjedat','wp-wistjedat');
   const aanhef = d ? (d.aanhef || WP_AANHEF_STD) : wpAanhef();
   const afsluiting = d ? (d.afsluiting || WP_AFSLUITING_STD) : wpAfsluiting();
   // Oude archiefmails bewaarden "vorige week" nog niet: die tonen de cijfers van de week zelf
@@ -2886,7 +2898,7 @@ function wpLint() {
   const meldingen = [];
   if (uWeekNrValide(document.getElementById('wp-weeknummer')?.value) === null) {
     meldingen.push('Weeknummer: vul een getal tussen 1 en 53 in');
-  } else if (trPunten.length && !wpSkStand().huidig) {
+  } else if (uAan('werkvoorraad') && trPunten.length && !wpSkStand().huidig) {
     // Alleen voor wie de Werkvoorraad gebruikt
     meldingen.push(`Schrijfkast: week ${uWeekNrValide(wpVal('wp-weeknummer'))} is nog niet ingevuld bij Werkvoorraad; de tabel staat nu niet in de mail`);
   }
@@ -3159,7 +3171,7 @@ function wvOpslaan() {
   lsZet('teamvz_vooruitblik', JSON.stringify(wvVooruitblikMaanden));
   lsZet('teamvz_prullenbak', JSON.stringify({zaken:wvZakenPrullenbak,pk:pkPrullenbak}));
   lsZet('teamvz_kanton', JSON.stringify(_kantonState()));
-  lsZet('teamvz_modules', JSON.stringify({ weekpost: wpModuleActief }));
+  lsZet('teamvz_modules', JSON.stringify(onderdelenStand()));
   fileSave();
   const actiefScherm = document.querySelector('.view.active')?.id?.replace('view-', '');
   if (actiefScherm === 'werklastverdeling' && typeof updateAppHeaderRight === 'function') updateAppHeaderRight(actiefScherm);
@@ -7150,7 +7162,7 @@ function pkRender() {
       <td style="font-size:11px;color:#78716c;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${k.aandachtsgebieden?wvEsc(k.aandachtsgebieden):''}">${k.aandachtsgebieden?wvEsc(k.aandachtsgebieden):'—'}</td>
       <td style="white-space:nowrap;">
         <button class="btn-edit" onclick="pkBeginEdit('${k.id}')" title="Bewerk teamlid">✏️</button>
-        ${wvRechterVoorKaart(k) ? '' : `<button class="btn-edit" onclick="pkImporteerNaarWV('${k.id}')" id="pk-imp-${k.id}" title="Dit teamlid toevoegen aan de werklastverdeling">＋ Verdeling</button>`}
+        ${!uAan('werklast') || wvRechterVoorKaart(k) ? '' : `<button class="btn-edit" onclick="pkImporteerNaarWV('${k.id}')" id="pk-imp-${k.id}" title="Dit teamlid toevoegen aan de werklastverdeling">＋ Verdeling</button>`}
         <button class="btn btn-danger" style="padding:3px 8px;" onclick="pkVerwijder('${k.id}')" title="Teamlid verwijderen">×</button>
       </td>
     </tr>`;
@@ -7188,7 +7200,7 @@ function pkRender() {
         <td style="font-size:11px;color:#78716c;">${stats.totaal}</td>
         <td style="white-space:nowrap;">
           <button class="btn-edit" onclick="pkBeginEdit('${k.id}')" title="Bewerk">✏️</button>
-          ${wvRechterVoorKaart(k) ? '' : `<button class="btn-edit" onclick="pkImporteerNaarWV('${k.id}')" title="Toevoegen aan de werklastverdeling">＋ Verdeling</button>`}
+          ${!uAan('werklast') || wvRechterVoorKaart(k) ? '' : `<button class="btn-edit" onclick="pkImporteerNaarWV('${k.id}')" title="Toevoegen aan de werklastverdeling">＋ Verdeling</button>`}
           <button class="btn btn-danger" style="padding:3px 8px;" onclick="pkVerwijder('${k.id}')">×</button>
         </td>
       </tr>`;
@@ -7267,7 +7279,8 @@ function pkDetailHtml(k) {
     + rij('Kanton', `${kp}% <span style="color:#a8a29e;font-weight:400;">(${(eff * kp / 100).toFixed(2).replace('.',',')} FTE)</span>`));
 
   let wvHtml;
-  if (isPlvRio) {
+  if (!uAan('werklast')) wvHtml = '';
+  else if (isPlvRio) {
     const st = pkInzetStats(k.naam);
     wvHtml = sectie('Inzet als ' + (k.type_aanstelling === 'rio' ? 'RIO' : 'plaatsvervanger'),
       rij('Laatst ingezet', st.laast || '—') + rij('Dit jaar', st.ditJaar) + rij('Totaal', st.totaal));
@@ -7284,7 +7297,7 @@ function pkDetailHtml(k) {
   const ovData = ovRechterNotities[k.id] || {};
   const ovCtx = (ovData.context || '').trim();
   const ovOpen = (ovData.punten || []).filter(p => !p.besproken).length;
-  const ovHtml = isPlvRio ? '' : sectie('Context &amp; bespreekpunten <span style="font-weight:400;text-transform:none;letter-spacing:0;">(Overleggen)</span>',
+  const ovHtml = isPlvRio || !uAan('overleggen') ? '' : sectie('Context &amp; bespreekpunten <span style="font-weight:400;text-transform:none;letter-spacing:0;">(Overleggen)</span>',
       (ovCtx ? `<div style="white-space:pre-wrap;line-height:1.5;color:#44403c;">${wvEsc(ovCtx)}</div>` : '<div style="color:#a8a29e;padding:2px 0;">Nog geen context ingevuld.</div>')
     + (ovOpen ? `<div style="font-size:11px;color:#92400e;margin-top:4px;">${ovOpen} open ${ovOpen === 1 ? 'bespreekpunt' : 'bespreekpunten'}</div>` : '')
     + `<button class="btn btn-ghost" style="margin-top:8px;font-size:11px;padding:5px 12px;" onclick="pkNaarOverleggen('${k.id}')">🗓 Openen in Overleggen</button>`);
@@ -8293,7 +8306,22 @@ let wvVerdelingJaar   = null; // ISO-jaar van de gestarte verdeling (week 52 kan
 // ── Kanton-module (optioneel, schakelaar per databestand) ───────
 // Zie docs/superpowers/specs/2026-07-06-kanton-werklastverdeling-design.md
 let wvKantonActief     = false;
-let wpModuleActief     = true;  // weekpost-module (⚙ Onderdelen); standaard aan
+// Onderdelen die aan of uit kunnen (⚙ Onderdelen). Eén lijst: navigatie, startscherm en
+// kruisverwijzingen vragen allemaal uAan(sleutel). Uit = verborgen, gegevens blijven staan.
+// Vaste HTML verberg je met data-onderdeel="sleutel" (meerdere: zichtbaar als er één aan is).
+const ONDERDELEN = [
+  { key: 'werklast',     view: 'werklastverdeling', titel: '⚖️ Werklastverdeling',
+    uitleg: 'Zaken verdelen over de rechters, met puntentelling, MK-verdeling en jaarrapport. Ook de afwezigheid van rechters houd je hier bij.' },
+  { key: 'weekpost',     view: 'weekpost',          titel: '✉️ Weekpost',
+    uitleg: 'De wekelijkse teammail met mededelingen en de stand van de schrijfkast.' },
+  { key: 'werkvoorraad', view: 'werkvoorraad',      titel: '📈 Werkvoorraad',
+    uitleg: 'De schrijfkastcijfers per week, met het verloop. De weekpost neemt ze over.' },
+  { key: 'overleggen',   view: 'overleggen',        titel: '🗓 Overleggen &amp; taken',
+    uitleg: 'Bespreekpunten per overleg en per rechter, en je takenlijst.' },
+];
+let onderdelenUit = new Set();
+function uAan(key) { return !onderdelenUit.has(key); }
+function onderdelenStand() { return Object.fromEntries(ONDERDELEN.map(o => [o.key, uAan(o.key)])); }
 let _dataNieuwereVersie = null; // versie uit het databestand als die nieuwer is dan deze toolkit
 // Pas true na de eerste stateApply (bestand, browseropslag of backup) of bij een nieuw bestand.
 // Tot dan wordt er niets opgeslagen: anders overschrijft de lege beginstand je gegevens
@@ -8470,7 +8498,7 @@ function stateSerialize() {
     rechternotities:    ovRechterNotities,
     weekpostnotities:   ovWeekpostNotities,
     kanton:             _kantonState(),
-    modules:            { weekpost: wpModuleActief }
+    modules:            onderdelenStand()
   };
 }
 
@@ -8542,7 +8570,7 @@ function stateApply(data) {
   wvMkLeeftijd={ ...WV_MK_LEEFTIJD_STANDAARD }; wvVooruitblikMaanden=WV_VOORUITBLIK_STANDAARD;
   wvKantonActief=false; wvKantonGewichten={eenvoudig:1.0,normaal:1.5,complex:2.0};
   wvKantonCategorieen=[]; wvPakketTypes=[]; wvPakketten=[];
-  wpModuleActief=true;
+  onderdelenUit = new Set();
   _dataNieuwereVersie = null;
   // Pas na volledig toepassen weer opslaan: gaat er halverwege iets mis, dan wordt een
   // half ingelezen stand nooit weggeschreven.
@@ -8597,7 +8625,8 @@ function stateApply(data) {
   if (Array.isArray(data.taken))          ovTaken          = data.taken;
   if (data.rechternotities && typeof data.rechternotities === 'object') ovRechterNotities = data.rechternotities;
   _kantonApply(data.kanton);
-  if (data.modules && data.modules.weekpost === false) wpModuleActief = false;
+  // Ontbreekt een onderdeel (bestand van een oudere versie), dan staat het aan
+  if (data.modules) ONDERDELEN.forEach(o => { if (data.modules[o.key] === false) onderdelenUit.add(o.key); });
   if (Array.isArray(data.weekpostnotities)) ovWeekpostNotities = data.weekpostnotities;
   pkSyncAlleNaarWV(); // personeelskaart is leidend; wordt bij de eerstvolgende opslag bewaard
   _stateGeladen = true;
@@ -8786,34 +8815,41 @@ function hideFileOverlay() {
 // ================================================================
 // ONDERDELEN (modules aan/uit)
 // ================================================================
-// De weekpost is een module zoals kanton: uit = navigatieknop, startschermtegel en
-// "📮 Weekpost" bij Snel noteren verdwijnen; de gegevens blijven bewaard.
+// Verbergt wat bij uitgezette onderdelen hoort. Kanton is geen los onderdeel maar een keuze
+// binnen de werklastverdeling (wvKantonActief).
 function uModulesToepassen() {
-  const knop = document.getElementById('nav-btn-weekpost');
-  if (knop) knop.style.display = wpModuleActief ? '' : 'none';
-  if (!wpModuleActief && document.getElementById('view-weekpost')?.classList.contains('active')) showViewByName('home');
+  document.querySelectorAll('[data-onderdeel]').forEach(el =>
+    el.classList.toggle('onderdeel-uit', !el.dataset.onderdeel.split(' ').some(uAan)));
+  const open = ONDERDELEN.find(o => !uAan(o.key) && document.getElementById('view-' + o.view)?.classList.contains('active'));
+  if (open) showViewByName('home');
 }
-function wpModuleToggle(aan) {
-  wpModuleActief = !!aan;
-  uLog('weekpost-module', { actief: wpModuleActief });
+function onderdeelZet(key, aan) {
+  const o = ONDERDELEN.find(o => o.key === key);
+  if (!o || uAan(key) === !!aan) return;
+  if (key === 'werklast' && !aan && wvVerdelingActief) {
+    uMelding(`De verdeling van week ${wvEsc(String(wvVerdelingWeek))} staat nog open. Rond die eerst af, dan kun je de werklastverdeling uitzetten.`, 'info');
+    return;
+  }
+  if (aan) onderdelenUit.delete(key); else onderdelenUit.add(key);
+  uLog('onderdeel', { onderdeel: key, actief: !!aan });
   wvOpslaan();
   uModulesToepassen();
-  homeRender();
-  homeRenderNoteer();
-  uMelding(wpModuleActief
-    ? '✉️ Weekpost ingeschakeld — je vindt hem weer in de navigatiebalk'
-    : 'Weekpost uitgeschakeld — de gegevens blijven bewaard in je databestand', 'ok');
+  pkRender(); // tekent ook het startscherm opnieuw
+  updateAppHeaderRight((document.querySelector('.view.active')?.id || 'view-home').slice(5)); // pkRender zet daar 'teamleden'
+  wpUpdate();
+  trRender();
+  uMelding(aan ? `${o.titel} staat weer aan` : `${o.titel} staat uit — de gegevens blijven bewaard`, 'ok');
 }
 // Schakelaars voor de onderdelen; gedeeld door het venster ⚙ Onderdelen en de rondleiding.
 function onderdelenSchakelaarsHtml() {
-  const rij = (aan, onchange, titel, uitleg) => `<label style="display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 12px;border:1px solid #e2dcd5;border-radius:8px;margin-bottom:8px;cursor:pointer;font-family:Arial,sans-serif;text-transform:none;letter-spacing:0;font-weight:normal;">
+  const rij = (aan, onchange, titel, uitleg, sub) => `<label style="display:flex;gap:10px;align-items:flex-start;text-align:left;padding:8px 12px;border:1px solid #e2dcd5;border-radius:8px;margin:0 0 6px ${sub ? '26px' : '0'};cursor:pointer;font-family:Arial,sans-serif;text-transform:none;letter-spacing:0;font-weight:normal;">
       <input type="checkbox" ${aan ? 'checked' : ''} onchange="${onchange}" style="margin-top:2px;width:16px;height:16px;flex-shrink:0;">
-      <span><strong style="font-size:13px;color:#1c1917;">${titel}</strong><br><span style="font-size:11px;color:#78716c;line-height:1.5;">${uitleg}</span></span>
+      <span><strong style="font-size:13px;color:#1c1917;">${titel}</strong><br><span style="font-size:11px;color:#78716c;line-height:1.45;">${uitleg}</span></span>
     </label>`;
-  return rij(wpModuleActief, 'wpModuleToggle(this.checked);onderdelenHerteken()', '✉️ Weekpost',
-      'De wekelijkse teammail met mededelingen en de stand van de schrijfkast.') +
-    rij(wvKantonActief, 'wvKantonToggle(this.checked);onderdelenHerteken()', '🏛 Kantonverdeling',
-      'Kantonzaken en zittingen apart verdelen, naast de handelszaken. Alleen nodig als je team ook kanton doet.');
+  return ONDERDELEN.map(o => rij(uAan(o.key), `onderdeelZet('${o.key}',this.checked);onderdelenHerteken()`, o.titel, o.uitleg) +
+    (o.key === 'werklast' && uAan('werklast')
+      ? rij(wvKantonActief, 'wvKantonToggle(this.checked);onderdelenHerteken()', '🏛 Ook kanton',
+          'Kantonzaken en zittingen apart verdelen, naast de handelszaken.', true) : '')).join('');
 }
 function onderdelenOpen() {
   _welkomStap = null;
@@ -8828,7 +8864,7 @@ function onderdelenRender() {
     <div class="file-overlay-title">Onderdelen</div>
     <p class="file-overlay-desc">Kies welke onderdelen je gebruikt. Zet je een onderdeel uit, dan verdwijnt het uit beeld; je gegevens blijven bewaard.</p>
     ${onderdelenSchakelaarsHtml()}
-    <p style="font-family:Arial,sans-serif;font-size:10px;color:#a8a29e;margin:6px 0 14px;">Personeelskaart, Werklastverdeling, Werkvoorraad en Overleggen staan altijd aan.</p>
+    <p style="font-family:Arial,sans-serif;font-size:10px;color:#a8a29e;margin:6px 0 14px;">Het startscherm en de Personeelskaart staan altijd aan.</p>
     <button class="btn btn-primary btn-block" onclick="hideFileOverlay()">Sluiten</button>`;
 }
 function onderdelenHerteken() {
@@ -8921,7 +8957,7 @@ function welkomRender() {
   } else if (st === 2) {
     html = `<div class="file-overlay-icon">🧩</div>
       <div class="file-overlay-title">Stap 2 · Welke onderdelen gebruik je?</div>
-      <p class="file-overlay-desc">Personeelskaart, Werklastverdeling, Werkvoorraad en Overleggen staan altijd aan. Deze twee kun je zelf kiezen — later aanpassen kan via <strong>⚙ Onderdelen</strong> op het startscherm.</p>
+      <p class="file-overlay-desc">Zet uit wat je niet nodig hebt. Later aanpassen kan altijd via <strong>⚙ Onderdelen</strong> op het startscherm.</p>
       ${onderdelenSchakelaarsHtml()}
       <div style="height:8px;"></div>
       ${verder(3)}${terug}`;
@@ -8939,8 +8975,8 @@ function welkomRender() {
     html = `<div class="file-overlay-icon">✅</div>
       <div class="file-overlay-title">Klaar! Zo ga je verder</div>
       <ol style="text-align:left;font-family:Arial,sans-serif;font-size:13px;color:#57534e;line-height:1.6;margin:0 0 18px;padding-left:22px;">
-        <li><strong>Personeelskaart</strong> — voeg je teamleden toe met hun FTE en vrijstellingen.</li>
-        <li><strong>Werklastverdeling</strong> — zet de rechters met <strong>＋ Verdeling</strong> op hun personeelskaart in de verdeling en begin met het verdelen van zaken.</li>${wpModuleActief ? `
+        <li><strong>Personeelskaart</strong> — voeg je teamleden toe met hun FTE en vrijstellingen.</li>${uAan('werklast') ? `
+        <li><strong>Werklastverdeling</strong> — zet de rechters met <strong>＋ Verdeling</strong> op hun personeelskaart in de verdeling en begin met het verdelen van zaken.</li>` : ''}${uAan('weekpost') ? `
         <li><strong>Weekpost</strong> — vul je naam in en maak je eerste weekmail.</li>` : ''}
       </ol>
       <button class="btn btn-primary btn-block" onclick="welkomKlaar('pk')">👥 Begin met de Personeelskaart</button>
@@ -9946,7 +9982,7 @@ function trInvoerenVoorWeek(jaar, week) {
 function trTerugNaarWeekpost(punt) {
   const terug = _trTerugWeek !== null && _trTerugWeek === wpArchiefSleutel(punt);
   _trTerugWeek = null;
-  if (!terug || !wpModuleActief) return;
+  if (!terug || !uAan('weekpost')) return;
   showViewByName('weekpost');
   uMelding(`✓ Week ${wpEsc(punt.week)} staat in de Werkvoorraad en in de weekpost`, 'ok');
 }
@@ -10151,19 +10187,20 @@ function ovNieuwRechterPunt(pkId, tekst) {
 // ── Snel noteren: eerst typen, dan kiezen waar het bij hoort ──
 // Hetzelfde blokje staat in het venster (prefix 'ov-nt') en op het startscherm ('home-nt').
 function ovNoteerHtml(prefix) {
-  const typen = [...ovOverlegtypen].sort((a, b) => a.volgorde - b.volgorde);
-  const rechters = ovRechtersUitPK();
+  const ov = uAan('overleggen'), wp = uAan('weekpost');
+  const typen = ov ? [...ovOverlegtypen].sort((a, b) => a.volgorde - b.volgorde) : [];
+  const rechters = ov ? ovRechtersUitPK() : [];
   return `<div class="ov-nt">
     <input id="${prefix}-tekst" class="form-control ov-nt-tekst" type="text" placeholder="Wat wil je onthouden?" autocomplete="off"
-      onkeydown="if(event.key==='Enter'){event.preventDefault();ovNoteerOpslaan('${prefix}','taak')}">
+      onkeydown="if(event.key==='Enter'){event.preventDefault();ovNoteerOpslaan('${prefix}','${ov ? 'taak' : 'weekpost'}')}">
     <div class="ov-nt-rij">
       <span class="ov-nt-label">Waar hoort het bij?</span>
-      <button type="button" class="ov-nt-chip ov-nt-chip-std" onclick="ovNoteerOpslaan('${prefix}','taak')">✅ Taak</button>
-      ${wpModuleActief ? `<button type="button" class="ov-nt-chip" title="Bewaren voor de volgende weekmail" onclick="ovNoteerOpslaan('${prefix}','weekpost')">📮 Weekpost</button>` : ''}
+      ${ov ? `<button type="button" class="ov-nt-chip ov-nt-chip-std" onclick="ovNoteerOpslaan('${prefix}','taak')">✅ Taak</button>` : ''}
+      ${wp ? `<button type="button" class="ov-nt-chip" title="Bewaren voor de volgende weekmail" onclick="ovNoteerOpslaan('${prefix}','weekpost')">📮 Weekpost</button>` : ''}
       ${typen.map(t => `<button type="button" class="ov-nt-chip" onclick="ovNoteerOpslaan('${prefix}','overleg','${t.id}')">📋 ${wvEsc(t.naam)}</button>`).join('')}
       ${rechters.length ? `<select id="${prefix}-rechter" class="ov-nt-chip" title="Noteren bij een rechter" onchange="ovNoteerOpslaan('${prefix}','rechter',this.value)"><option value="">👤 Rechter…</option>${rechters.map(k => `<option value="${wvEsc(String(k.id))}">${wvEsc(k.naam || '')}</option>`).join('')}</select>` : ''}
     </div>
-    <div class="ov-nt-hint">Enter = opslaan als taak · of klik waar het bij hoort</div>
+    <div class="ov-nt-hint">${ov ? 'Enter = opslaan als taak · of klik waar het bij hoort' : 'Enter = bewaren voor de volgende weekpost'}</div>
   </div>`;
 }
 function ovNoteerOpslaan(prefix, soort, id) {
@@ -10260,7 +10297,7 @@ function ovNoteerIsOpen() {
   return !!o && o.style.display !== 'none';
 }
 function ovNoteerOpen() {
-  if (_sessionGeblokkeerd) return;
+  if (_sessionGeblokkeerd || !(uAan('overleggen') || uAan('weekpost'))) return;
   ovAutoSaveEditState();
   document.getElementById('ov-noteer-inhoud').innerHTML = ovNoteerHtml('ov-nt');
   document.getElementById('ov-noteer-overlay').style.display = 'flex';
@@ -11641,7 +11678,8 @@ document.addEventListener('keydown', function(e) {
             <h3>Eerste keer opstarten: de rondleiding</h3>
             <p>Bij het allereerste gebruik start een korte <strong>rondleiding</strong>. Daarin maak je je databestand aan (al je gegevens worden in dit bestand opgeslagen; de browser houdt alleen een reservekopie bij) en stel je in na hoeveel dagen de toolkit je aan een backup herinnert. Heb je al een databestand, kies dan <kbd>📂 Ik heb al een databestand</kbd>.</p>
             <p><button class="btn btn-outline" style="font-size:12px;" onclick="welkomOpnieuw()">👋 Rondleiding opnieuw bekijken</button></p>
-            <p>In de rondleiding kies je ook welke <strong>onderdelen</strong> je gebruikt: de Weekpost en de Kantonverdeling kun je aan- of uitzetten. Later aanpassen doe je met <kbd>⚙ Onderdelen</kbd> op het startscherm. Uitzetten gooit niets weg.</p>
+            <p>In de rondleiding kies je ook welke <strong>onderdelen</strong> je gebruikt: Werklastverdeling (met of zonder kanton), Weekpost, Werkvoorraad en Overleggen &amp; taken. Later aanpassen doe je met <kbd>⚙ Onderdelen</kbd> op het startscherm.</p>
+            <p>Zet je een onderdeel uit, dan verdwijnen de knop bovenaan, de tegels en meldingen op het startscherm en de verwijzingen ernaar. <strong>Je gegevens blijven bewaard</strong>: zet je het weer aan, dan staat alles er nog. Let op: de afwezigheid van rechters houd je bij in de Werklastverdeling; staat die uit, dan verdwijnt ook de tegel Afwezigheden. Zonder Werkvoorraad komt de schrijfkast niet in de weekpost. De keuze hoort bij je databestand; gebruik je samen één bestand, dan geldt hij voor iedereen.</p>
             <p>Zo maak je het databestand aan:</p>
             <ol class="hdl-steps">
               <li><p>Klik in stap 1 van de rondleiding op <kbd>✨ Databestand aanmaken</kbd> (later kan het ook via de knop 📁 rechtsboven).</p></li>
