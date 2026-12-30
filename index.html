@@ -1199,6 +1199,7 @@
       <div style="display:flex;gap:8px;margin-top:12px;">
         <button class="btn btn-ghost btn-block" onclick="pkAddKaart()">+ Teamlid toevoegen</button>
         <button class="btn btn-ghost btn-block" data-onderdeel="werklast" onclick="pkImporteerTeam()">＋ Heel team naar de verdeling</button>
+        <button class="btn btn-ghost btn-block" data-onderdeel="verhinderingen" onclick="vhoOpen()">🗓 Verhinderingen ophalen</button>
       </div>
     </div>
     <div class="card" style="margin-bottom:12px;cursor:pointer;" onclick="pkToggleVrijstCatSectie()">
@@ -1341,8 +1342,12 @@
 // ================================================================
 // VERSIE & CHANGELOG
 // ================================================================
-const TOOLKIT_VERSIE = '2026.12.6';
+const TOOLKIT_VERSIE = '2026.12.7';
 const TOOLKIT_CHANGELOG = [
+  { versie: '2026.12.7', datum: 'december 2026', releasedatum: '30-12-2026', items: [
+    '<strong>Nieuw en standaard uit: 🗓 Verhinderingen ophalen.</strong> Gebruik je het roosterprogramma met een centraal verhinderingenbestand, dan kun je afwezigheid van minstens een week met één knop op de Personeelskaart overnemen. Aanzetten doe je via <strong>⚙ Onderdelen</strong> op het startscherm',
+    'Je ziet eerst wat er verandert. Afwezigheid die je zelf hebt ingevoerd, blijft staan',
+  ]},
   { versie: '2026.12.6', datum: 'december 2026', releasedatum: '30-12-2026', items: [
     '<strong>Afwezigheid staat nu op de Personeelskaart:</strong> klik op 🏖 achter een teamlid. Dat werkt ook als je de Werklastverdeling niet gebruikt, en voor alle teamleden. Wat je al had ingevoerd, is overgenomen',
     'De verdeling rekent er net zo mee als eerst. Op het tabblad Team opent de knop 🏖 hetzelfde venster',
@@ -1631,6 +1636,8 @@ document.addEventListener('keydown', function(e) {
     if (hdl && getComputedStyle(hdl).display !== 'none') { uHandleidingSluit(); return; }
     const afw = document.getElementById('afw-overlay');
     if (afw && afw.style.display !== 'none') { afwSluit(); return; }
+    const vho = document.getElementById('vho-overlay');
+    if (vho && vho.style.display !== 'none') { vhoSluit(); return; }
     const pkd = document.getElementById('pk-detail-overlay');
     if (pkd && pkd.style.display !== 'none') { pkSluitDetail(); return; }
     const ver = document.getElementById('toolkit-versie-overlay');
@@ -2239,7 +2246,7 @@ function wvNaarVerdelen() {
 
 function _showView(name, btn) {
   // Vangnet: een verwijzing naar een uitgezet onderdeel komt op het startscherm uit
-  if (ONDERDELEN.some(o => o.view === name && !uAan(o.key))) { name = 'home'; btn = document.querySelector('.app-nav-btn'); }
+  if (ONDERDELEN.some(o => o.view && o.view === name && !uAan(o.key))) { name = 'home'; btn = document.querySelector('.app-nav-btn'); }
   if (name !== 'personeelskaart' && typeof pkRuimNaamlozeOp === 'function') pkRuimNaamlozeOp();
   if (typeof ovAutoSaveEditState === 'function') ovAutoSaveEditState();
   ovUpdateNavBadge();
@@ -3904,6 +3911,170 @@ function afwRender() {
     <button class="btn btn-primary" style="margin-top:10px;" onclick="afwVoegToe('${x.id}')">+ Toevoegen</button>
     ${voorbij.length ? `<details style="margin-top:14px;"><summary style="font-size:12px;color:#78716c;cursor:pointer;">Voorbij (${voorbij.length})</summary>${voorbij.map(rij).join('')}</details>` : ''}
   </div>`;
+}
+
+// ── Verhinderingen ophalen (onderdeel 'verhinderingen', standaard uit) ───────────
+// Leest het centrale bestand van het roosterprogramma (repo rooster, functies c…) en zet aaneengesloten
+// afwezigheid van minstens WV_AFWEZIG_MIN_WERKDAGEN op de personeelskaart, herkenbaar aan uit_opgave.
+// Alleen die periodes worden later vervangen; wat hier zelf is ingevoerd blijft staan. Er wordt niets
+// naar het bestand geschreven.
+let _vhoData = null, _vhoNaam = '', _vhoFout = '', _vhoKeuze = {};
+const vhoNorm = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(mr|dr|drs|prof)\b\.?/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Alleen overnemen wat de verwachte vorm heeft; null als het geen verhinderingenbestand is
+function vhoLees(tekst) {
+  let j;
+  try { j = JSON.parse(tekst); } catch(e) { return null; }
+  if (!j || j.soort !== 'verhinderingen' || j.versie !== 1 || !Array.isArray(j.rechters)) return null;
+  const dag = d => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && !isNaN(new Date(d + 'T12:00:00'));
+  const periodes = l => (Array.isArray(l) ? l : []).filter(p => p && dag(p.van) && dag(p.tot) && p.van <= p.tot).map(p => ({ van: p.van, tot: p.tot }));
+  const gezien = new Set();
+  return {
+    bijgewerkt: dag(String(j.bijgewerkt || '').slice(0, 10)) ? j.bijgewerkt.slice(0, 10) : '',
+    rechters: j.rechters.filter(x => x && typeof x.id === 'string' && /^[\w-]{1,60}$/.test(x.id) && !gezien.has(x.id) && gezien.add(x.id)).map(x => {
+      const opgaven = periodes(x.opgaven);
+      return { id: x.id, ook: (Array.isArray(x.ook) ? x.ook : []).filter(i => typeof i === 'string' && /^[\w-]{1,60}$/.test(i)), naam: String(x.naam || '').slice(0, 80), vanaf: opgaven.map(o => o.van).sort()[0] || '',
+        afwezig: periodes(x.afwezig).filter(p => wvWerkdagenTussen(p.van, p.tot) >= WV_AFWEZIG_MIN_WERKDAGEN) };
+    }).filter(x => x.vanaf)
+  };
+}
+// Wat er per persoon zou veranderen. Koppelen in drie rondes: eigen keuze, eerder vastgelegd id, en pas
+// daarna op naam (alleen als die naam aan beide kanten één keer voorkomt).
+function vhoVoorstel() {
+  const mensen = afwPersonen(), bij = new Map(), bezet = new Set(), uit = [], onbekend = [];
+  const koppel = (x, m) => { if (m && !bij.has(x) && !bezet.has(m.id)) { bij.set(x, m); bezet.add(m.id); } };
+  const rest = _vhoData.rechters.filter(x => !_vhoKeuze[x.id]);
+  _vhoData.rechters.forEach(x => { if (_vhoKeuze[x.id]) koppel(x, mensen.find(m => m.id === _vhoKeuze[x.id])); });
+  rest.forEach(x => koppel(x, mensen.find(m => m.verhinderingen_id === x.id) || mensen.find(m => m.verhinderingen_id && x.ook.includes(m.verhinderingen_id))));
+  rest.forEach(x => {
+    const n = vhoNorm(x.naam), zelfde = mensen.filter(m => vhoNorm(m.naam) === n);
+    if (zelfde.length === 1 && _vhoData.rechters.filter(y => vhoNorm(y.naam) === n).length === 1) koppel(x, zelfde[0]);
+  });
+  for (const x of _vhoData.rechters) {
+    const m = bij.get(x);
+    if (!m) { onbekend.push(x); continue; }
+    const nu = m.afwezigPeriodes || [], zelf = nu.filter(p => !p.uit_opgave);
+    const gelijk = (a, b) => a.van === b.van && a.tot === b.tot;
+    // Al (ruimer) zelf ingevoerd: niet nog eens
+    const doel = x.afwezig.filter(p => !zelf.some(z => z.van <= p.van && z.tot >= p.tot));
+    uit.push({ bron: x, m,
+      weg:  nu.filter(p => p.uit_opgave && p.tot >= x.vanaf && !doel.some(d => gelijk(d, p))),
+      erbij: doel.filter(d => !nu.some(p => p.uit_opgave && gelijk(d, p))) });
+  }
+  return { uit, onbekend };
+}
+let _vhoBeurt = 0; // een traag bestand mag een latere keuze niet verdringen
+async function vhoOpen() {
+  _vhoData = null; _vhoFout = ''; _vhoNaam = ''; _vhoKeuze = {}; _vhoBeurt++;
+  document.getElementById('vho-overlay').style.display = 'flex';
+  vhoRender();
+  const beurt = _vhoBeurt, h = await idbGet('verhinderingen');
+  if (h && beurt === _vhoBeurt) await vhoLaad(h);
+}
+function vhoSluit() {
+  _vhoData = null; _vhoBeurt++;
+  document.getElementById('vho-overlay').style.display = 'none';
+}
+async function vhoKies() {
+  if (!window.showOpenFilePicker) { document.getElementById('vho-bestand')?.click(); return; }
+  let h;
+  try { [h] = await window.showOpenFilePicker({ types: [{ description: 'Verhinderingenbestand', accept: { 'application/json': ['.json'] } }] }); } catch(e) { return; }
+  await vhoLaad(h);
+  if (_vhoData) idbSet('verhinderingen', h).catch(() => {}); // volgende keer meteen dit bestand
+}
+async function vhoLaad(h) {
+  const beurt = ++_vhoBeurt, el = document.getElementById('vho-inhoud');
+  if (!_vhoData && el) el.insertAdjacentHTML('beforeend', '<p style="margin:12px 0 0;color:#78716c;">Bezig met openen…</p>');
+  try {
+    if (h.queryPermission && await h.queryPermission({ mode: 'read' }) !== 'granted' && await h.requestPermission({ mode: 'read' }) !== 'granted') throw new Error('toestemming');
+    const tekst = await (await h.getFile()).text();
+    if (beurt === _vhoBeurt) vhoInhoud(tekst, h.name);
+  } catch(e) {
+    if (beurt !== _vhoBeurt) return;
+    _vhoData = null; _vhoFout = 'Het bestand' + (h.name ? ' "' + h.name + '"' : '') + ' kon niet worden geopend. Kies het hieronder opnieuw.'; vhoRender();
+  }
+}
+function vhoInhoud(tekst, naam) {
+  _vhoData = vhoLees(tekst); _vhoNaam = naam || ''; _vhoKeuze = {};
+  _vhoFout = _vhoData ? '' : 'Dit is geen verhinderingenbestand. Kies het centrale bestand dat het roosterprogramma maakt.';
+  vhoRender();
+}
+function vhoRender() {
+  const el = document.getElementById('vho-inhoud');
+  if (!el) return;
+  const kies = `<button class="btn ${_vhoData ? 'btn-ghost' : 'btn-primary'}" onclick="vhoKies()">${_vhoData ? 'Ander bestand kiezen' : 'Bestand kiezen'}</button>
+    <input type="file" id="vho-bestand" accept=".json" style="display:none;" onchange="const f=this.files[0];if(f)f.text().then(t=>vhoInhoud(t,f.name))">`;
+  const fout = _vhoFout ? `<p style="color:#dc2626;margin:0 0 12px;">${wvEsc(_vhoFout)}</p>` : '';
+  if (!_vhoData) {
+    el.innerHTML = `<p style="margin:0 0 12px;line-height:1.5;">Kies het centrale verhinderingenbestand van het roosterprogramma. Je ziet daarna eerst wat er verandert.</p>${fout}${kies}`;
+    return;
+  }
+  const { uit, onbekend } = vhoVoorstel(), anders = uit.filter(u => u.weg.length || u.erbij.length);
+  const alleenKoppelen = !anders.length && uit.some(u => _vhoKeuze[u.bron.id]);
+  // Naam in het bestand wijkt af, of zelf gekozen: laten zien en te wijzigen
+  const alsNaam = u => _vhoKeuze[u.bron.id] || vhoNorm(u.bron.naam) !== vhoNorm(u.m.naam) ? ` <span style="color:#78716c;font-size:12px;">(in het bestand: ${wvEsc(u.bron.naam)}) <button onclick="_vhoKeuze['${u.bron.id}']='niet';vhoRender()" style="background:none;border:none;color:#b45309;cursor:pointer;padding:0;font-size:12px;text-decoration:underline;">niet deze persoon</button></span>` : '';
+  const per = (p, plus) => `<div style="color:${plus ? '#166534' : '#b91c1c'};padding:1px 0;">${plus ? '+' : '−'} ${wvEsc(afwDatum(p.van))} – ${wvEsc(afwDatum(p.tot))}${plus ? '' : ' (vervalt)'}</div>`;
+  const vrij = afwPersonen().filter(m => !uit.some(u => u.m.id === m.id));
+  el.innerHTML = `<p style="margin:0 0 12px;color:#78716c;">${wvEsc(_vhoNaam)}${_vhoData.bijgewerkt ? ' · bijgewerkt op ' + wvEsc(afwDatum(_vhoData.bijgewerkt)) : ''}</p>
+    ${anders.length ? anders.map(u => `<div style="padding:7px 0;border-bottom:1px solid #f0ece6;"><strong>${wvEsc(u.m.naam || 'Teamlid')}</strong>${alsNaam(u)}${u.erbij.map(p => per(p, true)).join('')}${u.weg.map(p => per(p, false)).join('')}</div>`).join('')
+      : `<p style="margin:0 0 8px;">${uit.length ? 'Alles is al bijgewerkt.' : 'Er staan nog geen teamleden van jou in dit bestand.'}</p>`}
+    ${uit.filter(u => !anders.includes(u) && alsNaam(u)).map(u => `<div style="padding:5px 0;">${wvEsc(u.m.naam || 'Teamlid')}${alsNaam(u)}</div>`).join('')}
+    ${onbekend.length ? `<div style="margin-top:14px;font-weight:700;">Niet herkend</div><div style="font-size:12px;color:#78716c;margin-bottom:4px;">Kies wie het is, of laat staan als iemand niet in jouw team zit.</div>
+      ${onbekend.map(x => `<div style="display:flex;gap:8px;align-items:center;padding:4px 0;"><span style="flex:1;">${wvEsc(x.naam)}</span>
+        <select onchange="_vhoKeuze['${x.id}']=this.value;vhoRender()" aria-label="Wie is ${wvEsc(x.naam)}" style="flex:1;padding:5px 8px;"><option value="">Niet in mijn team</option>${vrij.map(m => `<option value="${m.id}">${wvEsc(m.naam)}</option>`).join('')}</select></div>`).join('')}` : ''}
+    <div style="font-size:11px;color:#78716c;margin:14px 0;line-height:1.5;">Alleen afwezigheid van minstens een hele week wordt overgenomen. Afwezigheid die je zelf hebt ingevoerd, blijft staan.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">${anders.length || alleenKoppelen ? `<button class="btn btn-primary" id="vho-neem" onclick="vhoNeemOver()">${anders.length ? 'Overnemen' : 'Koppeling onthouden'}</button>` : ''}${kies}</div>`;
+}
+function vhoNeemOver() {
+  if (!_vhoData) return;
+  const { uit } = vhoVoorstel(), vorig = [], geraakt = [], nooit = new Set(Object.keys(_vhoKeuze).filter(id => _vhoKeuze[id] === 'niet'));
+  const zetId = (x, id) => {
+    if (id) x.verhinderingen_id = id; else delete x.verhinderingen_id;
+    if (pkEditSnapshot && pkEditSnapshot.id === x.id) { if (id) pkEditSnapshot.verhinderingen_id = id; else delete pkEditSnapshot.verhinderingen_id; }
+  };
+  // "Niet deze persoon": de eerder onthouden koppeling loslaten
+  if (nooit.size) afwPersonen().forEach(m => { if (nooit.has(m.verhinderingen_id)) { vorig.push({ id: m.id, koppeling: m.verhinderingen_id, erbij: [], weg: [], handmatig: m.afwezigHandmatig ?? null, na: m.afwezigHandmatig ?? null }); zetId(m, ''); } });
+  uit.forEach(({ bron, m, weg, erbij }) => {
+    const x = afwDrager(m.id);
+    if (!x) return;
+    const oud = { id: x.id, koppeling: x.verhinderingen_id || '', weg: weg.map(p => ({ ...p })), handmatig: x.afwezigHandmatig ?? null };
+    zetId(x, bron.id); // volgende keer zeker dezelfde persoon, ook na een naamswijziging
+    if (weg.length || erbij.length) {
+      const wegIds = new Set(weg.map(p => p.id)), nieuw = erbij.map(p => ({ id: wvUid(), van: p.van, tot: p.tot, label: 'uit opgave verhinderingen', uit_opgave: true }));
+      x.afwezigPeriodes = (x.afwezigPeriodes || []).filter(p => !wegIds.has(p.id)).concat(nieuw);
+      oud.erbij = nieuw.map(p => p.id);
+      afwNormaal(x);
+      geraakt.push(x);
+    } else oud.erbij = [];
+    vorig.push({ ...oud, na: x.afwezigHandmatig ?? null });
+  });
+  vhoBewaar(geraakt);
+  uLog('verhinderingen-opgehaald', { aantal: geraakt.length });
+  vhoSluit();
+  uMeldingOngedaan(geraakt.length ? 'Afwezigheid bijgewerkt voor ' + geraakt.length + (geraakt.length === 1 ? ' teamlid' : ' teamleden') : 'Koppeling onthouden', () => {
+    // Alleen terugdraaien wat hier is gedaan; wat intussen zelf is ingevoerd blijft staan
+    const terug = [];
+    [...vorig].reverse().forEach(v => {
+      const x = afwDrager(v.id);
+      if (!x) return;
+      zetId(x, v.koppeling);
+      const nu = (x.afwezigPeriodes || []).filter(p => !v.erbij.includes(p.id));
+      x.afwezigPeriodes = nu.concat(v.weg.filter(p => !nu.some(q => q.id === p.id)));
+      if ((x.afwezigHandmatig ?? null) === v.na) x.afwezigHandmatig = v.handmatig;
+      terug.push(x);
+    });
+    vhoBewaar(terug);
+  });
+}
+// Alles in één keer opslaan en tekenen (per persoon duurt dat bij een groot team seconden)
+function vhoBewaar(lijst) {
+  lijst.filter(afwIsKaart).forEach(x => {
+    if (!pkEditSnapshot || pkEditSnapshot.id !== x.id) return;
+    pkEditSnapshot.afwezigPeriodes = x.afwezigPeriodes.map(p => ({ ...p }));
+    pkEditSnapshot.afwezigHandmatig = x.afwezigHandmatig; pkEditSnapshot.afwezigSinds = x.afwezigSinds;
+  });
+  const los = lijst.find(x => !afwIsKaart(x)), kaart = lijst.find(afwIsKaart) || pkKaarten[0];
+  if (kaart) afwNaWijziging(kaart);
+  if (los) afwNaWijziging(los);
 }
 
 // Knoppenrij als keuze (i.p.v. een keuzelijst): markeert de knop met deze waarde als gekozen.
@@ -7874,6 +8045,7 @@ function pkKoppelWV() {
 // Bestanden van vóór versie 2026.12.6 bewaarden de afwezigheid bij de rechter in de verdeling.
 // Heeft de kaart nog geen eigen lijst, dan neemt die alles één keer over; daarna is de kaart leidend.
 function afwVanRechterNaarKaart(r, k) {
+  if (r.verhinderingen_id && !k.verhinderingen_id) k.verhinderingen_id = r.verhinderingen_id;
   if (Array.isArray(k.afwezigPeriodes)) return;
   k.afwezigPeriodes  = (r.afwezigPeriodes || []).map(p => ({ ...p }));
   k.afwezigHandmatig = r.afwezigHandmatig ?? null;
@@ -8416,8 +8588,12 @@ const ONDERDELEN = [
     uitleg: 'De schrijfkastcijfers per week, met het verloop. De weekpost neemt ze over.' },
   { key: 'overleggen',   view: 'overleggen',        titel: '🗓 Overleggen &amp; taken',
     uitleg: 'Bespreekpunten per overleg en per rechter, en je takenlijst.' },
+  // Geen eigen scherm (view) en standaard uit: alleen een knop op de personeelskaart
+  { key: 'verhinderingen', standaardUit: true,      titel: '🗓 Verhinderingen ophalen',
+    uitleg: 'Afwezigheid van minstens een week overnemen uit het centrale bestand van het roosterprogramma.' },
 ];
-let onderdelenUit = new Set();
+const onderdelenStandaardUit = () => new Set(ONDERDELEN.filter(o => o.standaardUit).map(o => o.key));
+let onderdelenUit = onderdelenStandaardUit();
 function uAan(key) { return !onderdelenUit.has(key); }
 function onderdelenStand() { return Object.fromEntries(ONDERDELEN.map(o => [o.key, uAan(o.key)])); }
 let _dataNieuwereVersie = null; // versie uit het databestand als die nieuwer is dan deze toolkit
@@ -8668,7 +8844,7 @@ function stateApply(data) {
   wvMkLeeftijd={ ...WV_MK_LEEFTIJD_STANDAARD }; wvVooruitblikMaanden=WV_VOORUITBLIK_STANDAARD;
   wvKantonActief=false; wvKantonGewichten={eenvoudig:1.0,normaal:1.5,complex:2.0};
   wvKantonCategorieen=[]; wvPakketTypes=[]; wvPakketten=[];
-  onderdelenUit = new Set();
+  onderdelenUit = onderdelenStandaardUit();
   _dataNieuwereVersie = null;
   // Pas na volledig toepassen weer opslaan: gaat er halverwege iets mis, dan wordt een
   // half ingelezen stand nooit weggeschreven.
@@ -8720,8 +8896,10 @@ function stateApply(data) {
   if (Array.isArray(data.taken))          ovTaken          = data.taken;
   if (data.rechternotities && typeof data.rechternotities === 'object') ovRechterNotities = data.rechternotities;
   _kantonApply(data.kanton);
-  // Ontbreekt een onderdeel (bestand van een oudere versie), dan staat het aan
-  if (data.modules) ONDERDELEN.forEach(o => { if (data.modules[o.key] === false) onderdelenUit.add(o.key); });
+  // Ontbreekt een onderdeel (bestand van een oudere versie), dan geldt de standaard: aan, behalve bij standaardUit
+  if (data.modules) ONDERDELEN.forEach(o => {
+    if (data.modules[o.key] === false) onderdelenUit.add(o.key); else if (data.modules[o.key] === true) onderdelenUit.delete(o.key);
+  });
   if (Array.isArray(data.weekpostnotities)) ovWeekpostNotities = data.weekpostnotities;
   pkKaarten.forEach(k => { if (Array.isArray(k.afwezigPeriodes)) afwNormaal(k); });
   pkSyncAlleNaarWV(); // personeelskaart is leidend; wordt bij de eerstvolgende opslag bewaard
@@ -8916,7 +9094,7 @@ function hideFileOverlay() {
 function uModulesToepassen() {
   document.querySelectorAll('[data-onderdeel]').forEach(el =>
     el.classList.toggle('onderdeel-uit', !el.dataset.onderdeel.split(' ').some(uAan)));
-  const open = ONDERDELEN.find(o => !uAan(o.key) && document.getElementById('view-' + o.view)?.classList.contains('active'));
+  const open = ONDERDELEN.find(o => o.view && !uAan(o.key) && document.getElementById('view-' + o.view)?.classList.contains('active'));
   if (open) showViewByName('home');
 }
 function onderdeelZet(key, aan) {
@@ -8934,7 +9112,7 @@ function onderdeelZet(key, aan) {
   updateAppHeaderRight((document.querySelector('.view.active')?.id || 'view-home').slice(5)); // pkRender zet daar 'teamleden'
   wpUpdate();
   trRender();
-  uMelding(aan ? `${o.titel} staat weer aan` : `${o.titel} staat uit — de gegevens blijven bewaard`, 'ok');
+  uMelding(aan ? `${o.titel} staat ${o.standaardUit ? 'nu' : 'weer'} aan` : `${o.titel} staat uit — de gegevens blijven bewaard`, 'ok');
 }
 // Schakelaars voor de onderdelen; gedeeld door het venster ⚙ Onderdelen en de rondleiding.
 function onderdelenSchakelaarsHtml() {
@@ -11774,7 +11952,7 @@ document.addEventListener('keydown', function(e) {
             <h3>Eerste keer opstarten: de rondleiding</h3>
             <p>Bij het allereerste gebruik start een korte <strong>rondleiding</strong>. Daarin maak je je databestand aan (al je gegevens worden in dit bestand opgeslagen; de browser houdt alleen een reservekopie bij) en stel je in na hoeveel dagen de toolkit je aan een backup herinnert. Heb je al een databestand, kies dan <kbd>📂 Ik heb al een databestand</kbd>.</p>
             <p><button class="btn btn-outline" style="font-size:12px;" onclick="welkomOpnieuw()">👋 Rondleiding opnieuw bekijken</button></p>
-            <p>In de rondleiding kies je ook welke <strong>onderdelen</strong> je gebruikt: Werklastverdeling (met of zonder kanton), Weekpost, Werkvoorraad en Overleggen &amp; taken. Later aanpassen doe je met <kbd>⚙ Onderdelen</kbd> op het startscherm.</p>
+            <p>In de rondleiding kies je ook welke <strong>onderdelen</strong> je gebruikt: Werklastverdeling (met of zonder kanton), Weekpost, Werkvoorraad en Overleggen &amp; taken. Verhinderingen ophalen staat standaard uit. Later aanpassen doe je met <kbd>⚙ Onderdelen</kbd> op het startscherm.</p>
             <p>Zet je een onderdeel uit, dan verdwijnen de knop bovenaan, de tegels en meldingen op het startscherm en de verwijzingen ernaar. <strong>Je gegevens blijven bewaard</strong>: zet je het weer aan, dan staat alles er nog. Afwezigheid staat op de Personeelskaart en blijft dus altijd werken. Zonder Werkvoorraad komt de schrijfkast niet in de weekpost. De keuze hoort bij je databestand; gebruik je samen één bestand, dan geldt hij voor iedereen.</p>
             <p>Zo maak je het databestand aan:</p>
             <ol class="hdl-steps">
@@ -11886,6 +12064,8 @@ document.addEventListener('keydown', function(e) {
             <h3>Afwezigheid</h3>
             <p>Klik op <kbd>🏖</kbd> achter een teamlid. Vul <strong>van</strong> en <strong>tot en met</strong> in en klik op <kbd>+ Toevoegen</kbd>, of zet <strong>Nu afwezig</strong> aan als je de einddatum nog niet weet. In de lijst staat onder de naam wie nu afwezig is of binnen vier weken weggaat; het startscherm toont hetzelfde in de tegel <strong>🏖 Afwezigheden</strong>.</p>
             <p>Gebruik je de Werklastverdeling, dan telt de afwezigheid daar vanzelf mee. Je kunt hetzelfde venster ook openen op het tabblad Team.</p>
+            <p><strong>Verhinderingen ophalen.</strong> Worden de roosters gemaakt met het aparte roosterprogramma en gebruikt dat een <strong>centraal verhinderingenbestand</strong>? Dan hoef je vakanties niet nog eens in te typen. Zet <strong>🗓 Verhinderingen ophalen</strong> aan via <kbd>⚙ Onderdelen</kbd> op het startscherm (het staat standaard uit). Onder de teamlijst staat dan een knop met dezelfde naam. Kies de eerste keer het bestand, bekijk wat er verandert en klik op <kbd>Overnemen</kbd>. Klik na nieuwe opgaven opnieuw op de knop; dat gaat niet vanzelf.</p>
+            <p>Alleen afwezigheid van minstens een hele week wordt overgenomen, omdat kortere afwezigheid de verdeling niet verandert. Verandert een opgave, dan wordt de oude periode vervangen. Wat je zelf invoerde, blijft staan. Een naam die niet wordt herkend, koppel je zelf; dat wordt onthouden. Klopt een koppeling niet, klik dan op <em>niet deze persoon</em>. Haal je een overgenomen periode zelf weg, dan wordt die de volgende keer opnieuw voorgesteld zolang de opgave niet verandert.</p>
             <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span>Houd de omschrijving neutraal, bijvoorbeeld <em>vakantie</em> of <em>cursus</em>. Zet er geen medische gegevens in.</span></div>
           </div>
           <div class="hdl-card">
@@ -12235,6 +12415,15 @@ document.addEventListener('keydown', function(e) {
       <button onclick="afwSluit()" title="Sluiten" style="background:none;border:none;color:rgba(255,255,255,0.7);font-size:20px;cursor:pointer;padding:0 4px;line-height:1;">×</button>
     </div>
     <div id="afw-inhoud" style="overflow-y:auto;padding:16px 20px;"></div>
+  </div>
+</div>
+<div id="vho-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:205;align-items:center;justify-content:center;" onclick="if(event.target===this)vhoSluit()">
+  <div style="background:#fff;border-radius:14px;box-shadow:0 8px 40px rgba(0,0,0,0.22);max-width:560px;width:92vw;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="background:#292524;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:Georgia,serif;font-size:15px;font-weight:700;">🗓 Verhinderingen ophalen</div>
+      <button onclick="vhoSluit()" title="Sluiten" style="background:none;border:none;color:rgba(255,255,255,0.7);font-size:20px;cursor:pointer;padding:0 4px;line-height:1;">×</button>
+    </div>
+    <div id="vho-inhoud" style="overflow-y:auto;padding:16px 20px;font-family:Arial,sans-serif;font-size:13px;color:#1c1917;"></div>
   </div>
 </div>
 <div id="pk-detail-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;align-items:center;justify-content:center;" onclick="if(event.target===this)pkSluitDetail()">
