@@ -1121,7 +1121,7 @@
     <div class="pane" id="wv-pane-team">
       <div class="card">
         <div class="card-title">Het team</div>
-        <div class="card-hint">Naam, FTE en vrijstellingen komen van de Personeelskaart en worden <strong>automatisch bijgewerkt</strong> zodra je daar iets wijzigt. Hier stel je alleen tijdelijke afwezigheid in.</div>
+        <div class="card-hint">Naam, FTE en vrijstellingen komen van de Personeelskaart en worden <strong>automatisch bijgewerkt</strong> zodra je daar iets wijzigt. Dat geldt ook voor de afwezigheid: die staat op de Personeelskaart en open je hier met de knop 🏖.</div>
         <div id="wv-rechters-lijst"></div>
         <div style="display:flex;gap:8px;margin-top:8px;">
           <button class="btn btn-ghost btn-block" onclick="showViewByName('personeelskaart')">→ Naar Personeelskaart</button>
@@ -1191,7 +1191,7 @@
           <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px;" onclick="pkPrint()">🖨 Afdrukken</button>
         </div>
       </div>
-      <div class="card-hint" style="margin-top:0;">Overzicht van alle teamleden.<span data-onderdeel="werklast"> Met <strong>＋ Verdeling</strong> zet je een teamlid in de werklastverdeling; wijzigingen daarna lopen vanzelf door.</span></div>
+      <div class="card-hint" style="margin-top:0;">Overzicht van alle teamleden. Met 🏖 leg je afwezigheid vast.<span data-onderdeel="werklast"> Met <strong>＋ Verdeling</strong> zet je een teamlid in de werklastverdeling; wijzigingen daarna lopen vanzelf door.</span></div>
       <div id="pk-totalen"></div>
       <input type="text" id="pk-zoek" placeholder="Zoek op naam…" oninput="pkZoekterm=this.value;pkRender()" style="font-family:Arial,sans-serif;font-size:12px;padding:5px 10px;border:1px solid #d4cfc8;border-radius:6px;max-width:240px;margin-bottom:8px;">
       <div id="pk-lijst"></div>
@@ -1341,8 +1341,12 @@
 // ================================================================
 // VERSIE & CHANGELOG
 // ================================================================
-const TOOLKIT_VERSIE = '2026.12.5';
+const TOOLKIT_VERSIE = '2026.12.6';
 const TOOLKIT_CHANGELOG = [
+  { versie: '2026.12.6', datum: 'december 2026', releasedatum: '30-12-2026', items: [
+    '<strong>Afwezigheid staat nu op de Personeelskaart:</strong> klik op 🏖 achter een teamlid. Dat werkt ook als je de Werklastverdeling niet gebruikt, en voor alle teamleden. Wat je al had ingevoerd, is overgenomen',
+    'De verdeling rekent er net zo mee als eerst. Op het tabblad Team opent de knop 🏖 hetzelfde venster',
+  ]},
   { versie: '2026.12.5', datum: 'december 2026', releasedatum: '27-12-2026', items: [
     '<strong>Kies zelf je onderdelen:</strong> via <strong>⚙ Onderdelen</strong> op het startscherm zet je nu ook de Werklastverdeling, Werkvoorraad en Overleggen &amp; taken aan of uit, naast de Weekpost. Wat uit staat verdwijnt uit beeld; je gegevens blijven bewaard. Alles staat aan totdat je zelf iets uitzet',
     'Kanton is een keuze binnen de Werklastverdeling. De afwezigheid van rechters hoort ook bij dat onderdeel',
@@ -1625,6 +1629,8 @@ document.addEventListener('keydown', function(e) {
     if (ovNoteerIsOpen()) { ovNoteerSluit(); return; }
     const hdl = document.getElementById('handleiding-overlay');
     if (hdl && getComputedStyle(hdl).display !== 'none') { uHandleidingSluit(); return; }
+    const afw = document.getElementById('afw-overlay');
+    if (afw && afw.style.display !== 'none') { afwSluit(); return; }
     const pkd = document.getElementById('pk-detail-overlay');
     if (pkd && pkd.style.display !== 'none') { pkSluitDetail(); return; }
     const ver = document.getElementById('toolkit-versie-overlay');
@@ -1852,12 +1858,7 @@ function homeNaarWvActief() {
   showViewByName('werklastverdeling');
 }
 
-function homeNaarWvTeam() {
-  showViewByName('werklastverdeling');
-  if (!document.getElementById('view-werklastverdeling').classList.contains('active')) return;
-  const tabEl = document.querySelector('#view-werklastverdeling .tab[onclick*="team"]');
-  if (tabEl) wvTab('team', tabEl);
-}
+function homeNaarAfwezigheid() { showViewByName('personeelskaart'); }
 
 function homeNaarOvTaken() {
   showViewByName('overleggen');
@@ -2100,7 +2101,7 @@ function _homeRender() {
   const afwGrens = (() => { const d = new Date(); d.setDate(d.getDate() + 28); return uDatumISO(d); })();
   const afwKort = s => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString('nl-NL', {day:'numeric', month:'short'}); };
   const afwItems = [];
-  wvRechters.forEach(r => {
+  afwPersonen().forEach(r => {
     let heeftNu = false;
     (r.afwezigPeriodes || []).forEach(p => {
       if (!p.van || !p.tot) return;
@@ -2196,8 +2197,8 @@ function _homeRender() {
     (!wl ? '' :
     w('📊', 'Intensiteit',       intHoofd, intSub,  '',        'werklastverdeling', alrt(intAlert,intAlertOk)) +
     '<div class="dash-widget"><div class="dash-widget-title">⚖️ Spreiding rechters</div>' + spreidingHtml + '</div>' +
-    '<div class="dash-widget"><div class="dash-widget-title">📥 Aanvoer per week</div>' + aanvoerHtml + '</div>' +
-    '<div class="dash-widget dash-widget-link" onclick="homeNaarWvTeam()" tabindex="0" role="button"><div class="dash-widget-title">🏖 Afwezigheden</div>' + afwHtml + '</div>') +
+    '<div class="dash-widget"><div class="dash-widget-title">📥 Aanvoer per week</div>' + aanvoerHtml + '</div>') +
+    '<div class="dash-widget dash-widget-link" onclick="homeNaarAfwezigheid()" tabindex="0" role="button"><div class="dash-widget-title">🏖 Afwezigheden</div>' + afwHtml + '</div>' +
     (uAan('overleggen') ? '<div class="dash-widget dash-widget-link" onclick="homeNaarOvTaken()" tabindex="0" role="button"><div class="dash-widget-title">☑️ Taken' + (tkOpen.length ? ' — ' + tkOpen.length + ' open' : '') + '</div>' + tkHtml + tkAlert + '</div>' : '') +
     grafiekRij;
 }
@@ -3688,29 +3689,7 @@ function wvRenderRechters() {
     const vbTitel = vb.weg ? `Gerekend met de beschikbare tijd: ${String(vbWeken).replace('.', ',')} van de komende ${Math.round(vb.totaal / 5)} weken afwezig` : '';
     const intensTekst=isPlvRioR?'—':intens!==null?(intens.toFixed(2).replace('.',',')+(vb.weg?' 🏖':'')+(overbelast?' ⚠️':'')):(efteNum>0&&vb.factor===0?'afwezig':'—');
     const isNuAfwezig = wvIsAfwezig(r);
-    const periodes = r.afwezigPeriodes || [];
-    const vandaag = uDatumISO();
-    const periodesHtml = periodes.map(p => {
-      const actief = vandaag >= p.van && vandaag <= p.tot;
-      return '<div style="display:flex;align-items:center;gap:8px;padding:2px 0;font-size:11px;">' +
-        '<span style="color:' + (actief?'#92400e':'#78716c') + ';">' + (actief?'●':'○') + ' ' + wvEsc(p.van) + ' – ' + wvEsc(p.tot) + (p.label?' · '+wvEsc(p.label):'') + '</span>' +
-        '<button onclick="wvVerwijderAfwezigPeriode(\'' + r.id + '\',\'' + p.id + '\')" style="background:none;border:none;color:#dc2626;cursor:pointer;padding:0;font-size:11px;line-height:1;">×</button>' +
-        '</div>';
-    }).join('');
-    const periodeSubRij = '<tr id="wv-periodes-' + r.id + '" style="display:none;"><td colspan="7" style="padding:6px 16px 8px;background:#fffbeb;border-bottom:1px solid #fde68a;">' +
-      '<div style="font-family:Arial,sans-serif;font-size:11px;font-weight:600;color:#78350f;margin-bottom:4px;">Afwezigheidsperiodes</div>' +
-      (periodesHtml || '<div style="font-size:11px;color:#a8a29e;margin-bottom:4px;">Nog geen periodes.</div>') +
-      (vb.weg ? '<div style="font-size:11px;color:#78350f;margin-top:4px;">↳ Telt nu al mee: ' + String(vbWeken).replace('.', ',') + ' van de komende ' + Math.round(vb.totaal / 5) + ' weken afwezig, dus ' + Math.round((1 - vb.factor) * 100) + '% minder beschikbare tijd. Het eerlijke aandeel is daarom kleiner en het advies gaat eerst naar anderen.</div>' : '') +
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;">' +
-      '<input type="date" id="wv-pvan-' + r.id + '" style="font-size:11px;padding:2px 6px;border:1px solid #d4cfc8;border-radius:4px;">' +
-      '<span style="font-size:11px;color:#78716c;">t/m</span>' +
-      '<input type="date" id="wv-ptot-' + r.id + '" style="font-size:11px;padding:2px 6px;border:1px solid #d4cfc8;border-radius:4px;">' +
-      '<input type="text" id="wv-plabel-' + r.id + '" placeholder="omschrijving (opt.)" style="font-size:11px;padding:2px 6px;border:1px solid #d4cfc8;border-radius:4px;width:100px;">' +
-      '<button onclick="wvAddAfwezigPeriode(\'' + r.id + '\')" style="font-size:11px;padding:3px 10px;background:#f59e0b;color:#fff;border:none;border-radius:4px;cursor:pointer;">+ Toevoegen</button>' +
-      '</div>' +
-      (r.afwezigHandmatig !== null && r.afwezigHandmatig !== undefined && periodes.length > 0 ? '<div style="margin-top:6px;font-size:11px;color:#78716c;">Checkbox overschrijft actieve periode. <button onclick="wvClearHandmatig(\'' + r.id + '\')" style="background:none;border:none;color:#f59e0b;cursor:pointer;padding:0;font-size:11px;text-decoration:underline;">Wis overschrijving</button></div>' : '') +
-      '</td></tr>';
-    const periodeBtn = '<button onclick="wvTogglePeriodes(\'' + r.id + '\')" style="background:none;border:none;cursor:pointer;font-size:11px;color:#78716c;padding:0 0 0 6px;">📅 periodes' + (periodes.length?' ('+periodes.length+')':'') + '</button>';
+    const afwHint = wvAfwezigHint(r);
     const onvolledigWarn = !isPlvRioR && wvHeeftOnvolledigProfiel(r) ? '<span title="Vakgebied nog niet ingevuld — vink handel en/of kanton aan in de personeelskaart" style="color:#f59e0b;cursor:help;margin-left:4px;">⚠️</span>' : '';
     return '<tr' + (isNuAfwezig?' style="opacity:0.55;"':'') + '>' +
       '<td style="font-weight:600;">' + wvEsc(r.naam) + rolBadge + onvolledigWarn + '</td>' +
@@ -3719,11 +3698,8 @@ function wvRenderRechters() {
       '<td style="text-align:right;">' + punten.toFixed(1).replace('.',',') + '</td>' +
       '<td style="text-align:right;' + (overbelast?'font-weight:600;color:'+wvKleurBoven+';':'') + '"' + (vbTitel?' title="'+wvEsc(vbTitel)+'"':'') + '>' + intensTekst + '</td>' +
       '<td style="font-size:11px;color:#78716c;" title="' + (vrijstrDetail?wvEsc(vrijstrDetail):'') + '">' + (isPlvRioR?'—':wvEsc(vrijstrTekst)) + '</td>' +
-      '<td><label style="display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;">' +
-      '<input type="checkbox"' + (isNuAfwezig?' checked':'') + ' onchange="wvToggleAfwezig(\'' + r.id + '\',this.checked)" style="accent-color:#f59e0b;cursor:pointer;width:14px;height:14px;flex-shrink:0;">' +
-      '<span style="font-family:Arial,sans-serif;font-size:11px;color:#78716c;">afwezig</span>' +
-      '</label>' + periodeBtn + '</td>' +
-      '</tr>' + periodeSubRij;
+      '<td style="white-space:nowrap;"><button class="btn-edit" onclick="afwOpen(\'' + r.id + '\')" title="Afwezigheid bekijken of invoeren">' + (afwHint || '🏖 Afwezigheid') + '</button></td>' +
+      '</tr>';
   };
   const rijen = zichtbaar.map(maakRij).join('');
   const plvRioZichtbaar = [...rioZichtbaar, ...plvZichtbaar];
@@ -3781,59 +3757,153 @@ function wvKantonCatRechterToggle(rid, cid, aan) {
 }
 
 
-function wvToggleAfwezig(rid,val) {
-  const r=wvRechters.find(r=>r.id===rid);
-  if (!r) return;
+// ── Afwezigheid ──────────────────────────────────────────────────
+// Staat op de personeelskaart (afwezigPeriodes, afwezigHandmatig, afwezigSinds) en loopt van
+// daaruit door naar de verdeling. Eén venster voor de invoer: afwOpen(id), met het id van een
+// kaart of van een rechter. Een rechter zonder kaart bewaart zijn afwezigheid zelf.
+let _afwId = null;
+function afwDrager(id) {
+  const k = pkKaarten.find(k => k.id === id);
+  if (k) return k;
+  const r = wvRechters.find(r => r.id === id);
+  if (!r) return null;
+  pkKoppelWV();
+  const kaart = r.pk_id && pkKaarten.find(k => k.id === r.pk_id);
+  if (kaart) afwVanRechterNaarKaart(r, kaart);
+  return kaart || r;
+}
+function afwIsKaart(x) { return pkKaarten.includes(x); }
+// Een "toch aanwezig"-overschrijving zonder lopende periode zou alle latere periodes negeren;
+// het vinkje "afwezig" zonder begindatum telt vanaf vandaag
+function afwNormaal(x) {
+  if (x.afwezigHandmatig === false && !wvHeeftActievePeriode(x)) x.afwezigHandmatig = null;
+  if (x.afwezigHandmatig === true && !x.afwezigSinds) x.afwezigSinds = uDatumISO();
+}
+// Iedereen van wie afwezigheid bekend kan zijn: alle kaarten, plus rechters zonder kaart
+function afwPersonen() {
+  const los = uAan('werklast') ? wvRechters.filter(r => !pkKaartVoorRechter(r)) : [];
+  return [...pkKaarten.filter(k => (k.naam || '').trim()), ...los];
+}
+function afwNaWijziging(x) {
+  if (afwIsKaart(x)) {
+    // Staat de kaart ook in bewerking, dan mag "Annuleren" deze wijziging niet terugdraaien
+    if (pkEditSnapshot && pkEditSnapshot.id === x.id) {
+      pkEditSnapshot.afwezigPeriodes = x.afwezigPeriodes.map(p => ({ ...p }));
+      pkEditSnapshot.afwezigHandmatig = x.afwezigHandmatig; pkEditSnapshot.afwezigSinds = x.afwezigSinds;
+    }
+    pkOpslaan();
+  } else wvOpslaan();
+  afwRender();
+  const scherm = (document.querySelector('.view.active')?.id || 'view-home').slice(5);
+  if (scherm === 'personeelskaart') pkRender(); else homeRender();
+  if (scherm === 'werklastverdeling') { wvRenderRechters(); wvRenderOverzicht(); wvRenderVerdeelRanglijst(); }
+  updateAppHeaderRight(scherm);
+}
+function afwZetNu(id, val) {
+  const x = afwDrager(id);
+  if (!x) return;
+  if (!x.afwezigPeriodes) x.afwezigPeriodes = [];
   if (val) {
     // Afwezig vanaf nu (telt mee in de verdeling zodra het minstens een week duurt)
-    r.afwezigSinds = r.afwezigSinds || uDatumISO();
-  } else if (r.afwezigSinds) {
+    x.afwezigSinds = x.afwezigSinds || uDatumISO();
+  } else if (x.afwezigSinds) {
     // Uitvinken: de afwezigheid wordt een gewone periode t/m gisteren, zodat de geschiedenis klopt
     const gister = wvDatumPlus(uDatumISO(), -1);
-    if (r.afwezigSinds <= gister) (r.afwezigPeriodes = r.afwezigPeriodes || []).push({ id: wvUid(), van: r.afwezigSinds, tot: gister, label: 'afwezig (vinkje)' });
-    delete r.afwezigSinds;
+    if (x.afwezigSinds <= gister) x.afwezigPeriodes.push({ id: wvUid(), van: x.afwezigSinds, tot: gister, label: 'afwezig (vinkje)' });
+    x.afwezigSinds = null;
   }
   // Uitvinken is alleen een overschrijving ("toch aanwezig") als er nú een periode loopt;
   // anders terug naar automatisch, zodat latere afwezigheidsperiodes gewoon meetellen.
-  r.afwezigHandmatig = val ? true : (wvHeeftActievePeriode(r) ? false : null);
+  x.afwezigHandmatig = val ? true : (wvHeeftActievePeriode(x) ? false : null);
   uLog('rechter-afwezig-gewijzigd', { afwezig: val });
-  wvOpslaan(); wvRenderRechters(); wvRenderOverzicht(); wvRenderVerdeelRanglijst(); updateAppHeaderRight('werklastverdeling'); homeRenderAandacht();
+  afwNaWijziging(x);
 }
-
-function wvTogglePeriodes(rid) {
-  const el = document.getElementById('wv-periodes-' + rid);
-  if (el) el.style.display = el.style.display === 'none' ? '' : 'none';
-}
-
-function wvAddAfwezigPeriode(rid) {
-  const r = wvRechters.find(r => r.id === rid);
-  if (!r) return;
-  const van = document.getElementById('wv-pvan-' + rid)?.value;
-  const tot = document.getElementById('wv-ptot-' + rid)?.value;
-  const label = document.getElementById('wv-plabel-' + rid)?.value?.trim() || '';
+function afwVoegToe(id) {
+  const x = afwDrager(id);
+  if (!x) return;
+  const van = document.getElementById('afw-van')?.value;
+  const tot = document.getElementById('afw-tot')?.value;
+  const label = document.getElementById('afw-label')?.value?.trim() || '';
   if (!van || !tot) { uMelding('Vul een begin- en einddatum in.', 'info'); return; }
-  if (tot < van) { uMelding('Einddatum moet na begindatum liggen.', 'info'); return; }
-  if (!r.afwezigPeriodes) r.afwezigPeriodes = [];
-  r.afwezigPeriodes.push({ id: wvUid(), van, tot, label });
-  wvOpslaan(); wvRenderRechters();
-  const el = document.getElementById('wv-periodes-' + rid);
-  if (el) el.style.display = '';
+  if (tot < van) { uMelding('De einddatum ligt vóór de begindatum.', 'info'); return; }
+  (x.afwezigPeriodes = x.afwezigPeriodes || []).push({ id: wvUid(), van, tot, label });
+  uLog('afwezigheid-toegevoegd');
+  afwNaWijziging(x);
 }
-
-function wvVerwijderAfwezigPeriode(rid, pid) {
-  const r = wvRechters.find(r => r.id === rid);
-  if (!r || !r.afwezigPeriodes) return;
-  r.afwezigPeriodes = r.afwezigPeriodes.filter(p => p.id !== pid);
-  wvOpslaan(); wvRenderRechters();
-  const el = document.getElementById('wv-periodes-' + rid);
-  if (el) el.style.display = '';
+function afwVerwijder(id, pid) {
+  const x = afwDrager(id);
+  const p = x && (x.afwezigPeriodes || []).find(p => p.id === pid);
+  if (!p) return;
+  x.afwezigPeriodes = x.afwezigPeriodes.filter(q => q !== p);
+  const handmatig = x.afwezigHandmatig;
+  afwNormaal(x);
+  afwNaWijziging(x);
+  uMeldingOngedaan('Afwezigheid verwijderd', () => {
+    const y = afwDrager(id);
+    if (!y || y.afwezigPeriodes.some(q => q.id === pid)) return;
+    y.afwezigPeriodes.push(p); y.afwezigHandmatig = handmatig;
+    afwNaWijziging(y);
+  });
 }
-
-function wvClearHandmatig(rid) {
-  const r = wvRechters.find(r => r.id === rid);
-  if (!r) return;
-  r.afwezigHandmatig = null;
-  wvOpslaan(); wvRenderRechters(); wvRenderOverzicht(); wvRenderVerdeelRanglijst(); updateAppHeaderRight('werklastverdeling');
+function afwWisHandmatig(id) {
+  const x = afwDrager(id);
+  if (!x) return;
+  x.afwezigHandmatig = null; x.afwezigSinds = null;
+  afwNaWijziging(x);
+}
+function afwOpen(id) {
+  const x = afwDrager(id);
+  if (!x) return;
+  _afwId = x.id;
+  afwRender();
+  document.getElementById('afw-overlay').style.display = 'flex';
+  uLog('afwezigheid-geopend');
+}
+function afwSluit() {
+  _afwId = null;
+  document.getElementById('afw-overlay').style.display = 'none';
+}
+function afwDatum(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  return isNaN(d) ? iso : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function afwRender() {
+  const x = _afwId && afwDrager(_afwId), el = document.getElementById('afw-inhoud');
+  if (!x || !el) return;
+  document.getElementById('afw-naam').textContent = x.naam || 'Teamlid';
+  const vandaag = uDatumISO();
+  const alle = [...(x.afwezigPeriodes || [])].sort((a, b) => (a.van || '').localeCompare(b.van || ''));
+  const rij = p => {
+    const nu = p.van <= vandaag && p.tot >= vandaag;
+    return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f0ece6;">
+      <span style="color:${nu ? '#dc2626' : '#a8a29e'};">${nu ? '●' : '○'}</span>
+      <span style="flex:1;">${wvEsc(afwDatum(p.van))}${p.tot === p.van ? '' : ' – ' + wvEsc(afwDatum(p.tot))}${p.label ? ` <span style="color:#78716c;">· ${wvEsc(p.label)}</span>` : ''}</span>
+      <button class="btn-edit" onclick="afwVerwijder('${x.id}','${p.id}')" title="Verwijderen">🗑</button></div>`;
+  };
+  const komend = alle.filter(p => p.tot >= vandaag), voorbij = alle.filter(p => !(p.tot >= vandaag)).reverse();
+  // Wat het nu doet in de verdeling (alleen als die in gebruik is en iemand erin staat)
+  const r = uAan('werklast') ? (afwIsKaart(x) ? wvRechterVoorKaart(x) : x) : null;
+  const vb = r && wvIsRechterRol(r) ? wvVooruitblik(r) : null;
+  const effect = vb && vb.weg ? `<div style="font-size:12px;color:#78350f;background:#fffbeb;border-radius:6px;padding:8px 10px;margin-top:10px;">Telt nu al mee in de verdeling: ${String(Math.round(vb.weg / 5 * 10) / 10).replace('.', ',')} van de komende ${Math.round(vb.totaal / 5)} weken afwezig, dus ${Math.round((1 - vb.factor) * 100)}% minder beschikbare tijd en een kleiner eerlijk aandeel.</div>` : '';
+  const overschreven = x.afwezigHandmatig != null && wvHeeftActievePeriode(x)
+    ? `<div style="font-size:11px;color:#78716c;margin-top:6px;">Het vinkje gaat nu vóór de lopende periode. <button onclick="afwWisHandmatig('${x.id}')" style="background:none;border:none;color:#b45309;cursor:pointer;padding:0;font-size:11px;text-decoration:underline;">Periode weer volgen</button></div>` : '';
+  el.innerHTML = `<div style="font-family:Arial,sans-serif;font-size:13px;color:#1c1917;">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:#1c1917;margin:0;">
+      <input type="checkbox" id="afw-nu"${wvIsAfwezig(x) ? ' checked' : ''} onchange="afwZetNu('${x.id}',this.checked)" style="width:16px;height:16px;accent-color:#f59e0b;"> Nu afwezig</label>
+    <div style="font-size:11px;color:#78716c;margin:3px 0 0 24px;">${x.afwezigHandmatig === true && x.afwezigSinds ? 'Sinds ' + wvEsc(afwDatum(x.afwezigSinds)) + ', tot nader order.' : 'Zonder einddatum aanvinken kan ook: tot nader order.'}</div>
+    ${overschreven}
+    <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#a8a29e;font-weight:700;margin:16px 0 2px;">Nu en gepland</div>
+    ${komend.length ? komend.map(rij).join('') : '<div style="color:#a8a29e;padding:4px 0;">Niets gepland</div>'}
+    ${effect}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+      <div class="field" style="margin:0;"><label>Van</label><input type="date" id="afw-van" onchange="const t=document.getElementById('afw-tot');if(!t.value||t.value<this.value)t.value=this.value"></div>
+      <div class="field" style="margin:0;"><label>Tot en met</label><input type="date" id="afw-tot"></div>
+    </div>
+    <div class="field" style="margin:8px 0 0;"><label>Omschrijving (optioneel)</label><input type="text" id="afw-label" maxlength="60" placeholder="bijv. vakantie, cursus" onkeydown="if(event.key==='Enter')afwVoegToe('${x.id}')"></div>
+    <div style="font-size:11px;color:#a8a29e;margin-top:3px;">Zet hier geen medische gegevens neer.</div>
+    <button class="btn btn-primary" style="margin-top:10px;" onclick="afwVoegToe('${x.id}')">+ Toevoegen</button>
+    ${voorbij.length ? `<details style="margin-top:14px;"><summary style="font-size:12px;color:#78716c;cursor:pointer;">Voorbij (${voorbij.length})</summary>${voorbij.map(rij).join('')}</details>` : ''}
+  </div>`;
 }
 
 // Knoppenrij als keuze (i.p.v. een keuzelijst): markeert de knop met deze waarde als gekozen.
@@ -7153,7 +7223,7 @@ function pkRender() {
     const effUur = Math.round(eff*36);
     const u = n => `<br><span style="font-size:10px;color:#a8a29e;">${n} uur</span>`;
     return `<tr>
-      <td style="font-weight:600;white-space:nowrap;"><span onclick="pkToonDetail('${k.id}')" style="cursor:pointer;border-bottom:1px dotted #a8a29e;" title="Bekijk personeelskaart">${wvEsc(k.naam)}</span></td>
+      <td style="font-weight:600;white-space:nowrap;"><span onclick="pkToonDetail('${k.id}')" style="cursor:pointer;border-bottom:1px dotted #a8a29e;" title="Bekijk personeelskaart">${wvEsc(k.naam)}</span>${wvAfwezigHint(k) ? `<div style="font-size:10px;font-weight:normal;color:#b45309;">${wvAfwezigHint(k)}</div>` : ''}</td>
       <td>${isPlvRioK ? '—' : (parseFloat(k.fte)||0).toFixed(2).replace('.',',')+u(ctrUur)}</td>
       <td style="font-weight:600;">${isPlvRioK ? '—' : eff.toFixed(2).replace('.',',')+u(effUur)}</td>
       <td style="${isPlvRioK?'':hkCellStyle}" title="${isPlvRioK?'':hkTitle}">${isPlvRioK ? '—' : handelFte.toFixed(2).replace('.',',')+(hkWarn?' ⚠️':hkLeeg?' ?':'')}</td>
@@ -7162,6 +7232,7 @@ function pkRender() {
       <td style="font-size:11px;color:#78716c;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${k.aandachtsgebieden?wvEsc(k.aandachtsgebieden):''}">${k.aandachtsgebieden?wvEsc(k.aandachtsgebieden):'—'}</td>
       <td style="white-space:nowrap;">
         <button class="btn-edit" onclick="pkBeginEdit('${k.id}')" title="Bewerk teamlid">✏️</button>
+        <button class="btn-edit" onclick="afwOpen('${k.id}')" title="Afwezigheid">🏖</button>
         ${!uAan('werklast') || wvRechterVoorKaart(k) ? '' : `<button class="btn-edit" onclick="pkImporteerNaarWV('${k.id}')" id="pk-imp-${k.id}" title="Dit teamlid toevoegen aan de werklastverdeling">＋ Verdeling</button>`}
         <button class="btn btn-danger" style="padding:3px 8px;" onclick="pkVerwijder('${k.id}')" title="Teamlid verwijderen">×</button>
       </td>
@@ -7193,13 +7264,14 @@ function pkRender() {
       const aanst = k.type_aanstelling === 'rio' ? 'RIO' : 'Plv.';
       const laastStr = stats.laast ? stats.laast : '—';
       return `<tr>
-        <td style="font-weight:600;white-space:nowrap;"><span onclick="pkToonDetail('${k.id}')" style="cursor:pointer;border-bottom:1px dotted #a8a29e;" title="Bekijk personeelskaart">${wvEsc(k.naam)}</span></td>
+        <td style="font-weight:600;white-space:nowrap;"><span onclick="pkToonDetail('${k.id}')" style="cursor:pointer;border-bottom:1px dotted #a8a29e;" title="Bekijk personeelskaart">${wvEsc(k.naam)}</span>${wvAfwezigHint(k) ? `<div style="font-size:10px;font-weight:normal;color:#b45309;">${wvAfwezigHint(k)}</div>` : ''}</td>
         <td style="font-size:11px;color:#78716c;">${aanst}</td>
         <td style="font-size:11px;color:#78716c;">${laastStr}</td>
         <td style="font-size:11px;color:#78716c;">${stats.ditJaar}</td>
         <td style="font-size:11px;color:#78716c;">${stats.totaal}</td>
         <td style="white-space:nowrap;">
           <button class="btn-edit" onclick="pkBeginEdit('${k.id}')" title="Bewerk">✏️</button>
+          <button class="btn-edit" onclick="afwOpen('${k.id}')" title="Afwezigheid">🏖</button>
           ${!uAan('werklast') || wvRechterVoorKaart(k) ? '' : `<button class="btn-edit" onclick="pkImporteerNaarWV('${k.id}')" title="Toevoegen aan de werklastverdeling">＋ Verdeling</button>`}
           <button class="btn btn-danger" style="padding:3px 8px;" onclick="pkVerwijder('${k.id}')">×</button>
         </td>
@@ -7293,6 +7365,13 @@ function pkDetailHtml(k) {
 
   const aandacht = k.aandachtsgebieden ? wvEsc(k.aandachtsgebieden) : '<span style="color:#a8a29e;">Geen notities</span>';
 
+  const afwKomend = (k.afwezigPeriodes || []).filter(p => p.tot >= uDatumISO()).sort((a, b) => a.van.localeCompare(b.van));
+  const afwHtml = sectie('Afwezigheid',
+      (k.afwezigHandmatig === true ? rij('Nu afwezig', 'tot nader order') : '')
+    + afwKomend.map(p => rij(wvEsc(p.label || 'Afwezig'), wvEsc(afwDatum(p.van)) + (p.tot === p.van ? '' : ' – ' + wvEsc(afwDatum(p.tot))))).join('')
+    + (k.afwezigHandmatig === true || afwKomend.length ? '' : '<div style="color:#a8a29e;padding:4px 0;">Niets gepland</div>')
+    + `<button class="btn btn-ghost" style="margin-top:8px;font-size:11px;padding:5px 12px;" onclick="pkSluitDetail();afwOpen('${k.id}')">🏖 Afwezigheid invoeren</button>`);
+
   // Context & bespreekpunten uit Overleggen (alleen voor rechters; read-only, met link)
   const ovData = ovRechterNotities[k.id] || {};
   const ovCtx = (ovData.context || '').trim();
@@ -7305,6 +7384,7 @@ function pkDetailHtml(k) {
   return `<div style="font-family:Arial,sans-serif;font-size:13px;color:#1c1917;">
     ${sectie('Omvang', omvangHtml)}
     ${gebiedHtml}
+    ${afwHtml}
     ${isPlvRio ? '' : sectie('Vrijstellingen', vrijHtml)}
     ${isPlvRio ? '' : sectie('Neventaken', nevenHtml)}
     ${sectie('Aandachtsgebieden & notities', `<div style="white-space:pre-wrap;line-height:1.5;">${aandacht}</div>`)}
@@ -7784,13 +7864,27 @@ function pkKoppelWV() {
     const naam = (r.naam||'').trim().toLowerCase();
     const k = pkKaarten.find(k => (k.naam||'').trim().toLowerCase() === naam && !wvRechters.some(x => x !== r && x.pk_id === k.id));
     r.pk_id = k ? k.id : null;
+    // Nieuwe koppeling en beide hebben afwezigheid: samenvoegen, niets laten vallen
+    if (k && Array.isArray(k.afwezigPeriodes)) {
+      (r.afwezigPeriodes || []).forEach(p => { if (!k.afwezigPeriodes.some(x => x.id === p.id)) k.afwezigPeriodes.push({ ...p }); });
+      if (k.afwezigHandmatig == null && r.afwezigHandmatig != null) { k.afwezigHandmatig = r.afwezigHandmatig; k.afwezigSinds = r.afwezigSinds || null; }
+    }
   });
+}
+// Bestanden van vóór versie 2026.12.6 bewaarden de afwezigheid bij de rechter in de verdeling.
+// Heeft de kaart nog geen eigen lijst, dan neemt die alles één keer over; daarna is de kaart leidend.
+function afwVanRechterNaarKaart(r, k) {
+  if (Array.isArray(k.afwezigPeriodes)) return;
+  k.afwezigPeriodes  = (r.afwezigPeriodes || []).map(p => ({ ...p }));
+  k.afwezigHandmatig = r.afwezigHandmatig ?? null;
+  k.afwezigSinds     = r.afwezigSinds || null;
 }
 function wvRechterVoorKaart(k) {
   return wvRechters.find(r => r.pk_id === k.id) || null;
 }
 // Neemt de rekenvelden van de kaart over; geeft true terug als er iets veranderde.
 function pkWerkRechterBij(r, k) {
+  afwVanRechterNaarKaart(r, k);
   const rol = pkRolVoorWV(k);
   const isPlvRio = rol !== 'rechter';
   const nieuw = {
@@ -7803,7 +7897,11 @@ function pkWerkRechterBij(r, k) {
     // "Kan als lid deelnemen aan een meervoudige handelkamer" (alleen zinvol zonder handel%)
     mk_inzetbaar:      !!k.mk_inzetbaar,
     // Aardzaak-bevoegdheden (kanton) staan op de kaart, zodat ze een her-import overleven
-    kanton_categorieen: [...(k.kanton_categorieen ?? r.kanton_categorieen ?? [])]
+    kanton_categorieen: [...(k.kanton_categorieen ?? r.kanton_categorieen ?? [])],
+    // Afwezigheid staat op de kaart; de verdeling rekent met deze kopie
+    afwezigPeriodes:  (k.afwezigPeriodes || []).map(p => ({ ...p })),
+    afwezigHandmatig: k.afwezigHandmatig ?? null,
+    afwezigSinds:     k.afwezigSinds || null
   };
   const oud = {};
   Object.keys(nieuw).forEach(veld => { oud[veld] = r[veld] ?? null; });
@@ -8311,7 +8409,7 @@ let wvKantonActief     = false;
 // Vaste HTML verberg je met data-onderdeel="sleutel" (meerdere: zichtbaar als er één aan is).
 const ONDERDELEN = [
   { key: 'werklast',     view: 'werklastverdeling', titel: '⚖️ Werklastverdeling',
-    uitleg: 'Zaken verdelen over de rechters, met puntentelling, MK-verdeling en jaarrapport. Ook de afwezigheid van rechters houd je hier bij.' },
+    uitleg: 'Zaken verdelen over de rechters, met puntentelling, MK-verdeling en jaarrapport.' },
   { key: 'weekpost',     view: 'weekpost',          titel: '✉️ Weekpost',
     uitleg: 'De wekelijkse teammail met mededelingen en de stand van de schrijfkast.' },
   { key: 'werkvoorraad', view: 'werkvoorraad',      titel: '📈 Werkvoorraad',
@@ -8595,10 +8693,7 @@ function stateApply(data) {
     if (!r.afwezigPeriodes) r.afwezigPeriodes = [];
     if (!r.vrijstellingen)  r.vrijstellingen  = [];
     if (r.afwezigHandmatig === undefined) r.afwezigHandmatig = r.afwezig ? true : null;
-    // Een oude "toch aanwezig"-overschrijving zonder lopende periode zou alle latere periodes negeren
-    if (r.afwezigHandmatig === false && !wvHeeftActievePeriode(r)) r.afwezigHandmatig = null;
-    // Vinkje "afwezig" van vóór deze versie: telt vanaf vandaag
-    if (r.afwezigHandmatig === true && !r.afwezigSinds) r.afwezigSinds = uDatumISO();
+    afwNormaal(r);
   });
   if (Array.isArray(data.zaken))              wvZaken             = data.zaken;
   if (Array.isArray(data.snapshots))          wvSnapshots         = data.snapshots;
@@ -8628,6 +8723,7 @@ function stateApply(data) {
   // Ontbreekt een onderdeel (bestand van een oudere versie), dan staat het aan
   if (data.modules) ONDERDELEN.forEach(o => { if (data.modules[o.key] === false) onderdelenUit.add(o.key); });
   if (Array.isArray(data.weekpostnotities)) ovWeekpostNotities = data.weekpostnotities;
+  pkKaarten.forEach(k => { if (Array.isArray(k.afwezigPeriodes)) afwNormaal(k); });
   pkSyncAlleNaarWV(); // personeelskaart is leidend; wordt bij de eerstvolgende opslag bewaard
   _stateGeladen = true;
   uModulesToepassen(); // als laatste: kan van scherm wisselen (en dan opslaan)
@@ -11679,7 +11775,7 @@ document.addEventListener('keydown', function(e) {
             <p>Bij het allereerste gebruik start een korte <strong>rondleiding</strong>. Daarin maak je je databestand aan (al je gegevens worden in dit bestand opgeslagen; de browser houdt alleen een reservekopie bij) en stel je in na hoeveel dagen de toolkit je aan een backup herinnert. Heb je al een databestand, kies dan <kbd>📂 Ik heb al een databestand</kbd>.</p>
             <p><button class="btn btn-outline" style="font-size:12px;" onclick="welkomOpnieuw()">👋 Rondleiding opnieuw bekijken</button></p>
             <p>In de rondleiding kies je ook welke <strong>onderdelen</strong> je gebruikt: Werklastverdeling (met of zonder kanton), Weekpost, Werkvoorraad en Overleggen &amp; taken. Later aanpassen doe je met <kbd>⚙ Onderdelen</kbd> op het startscherm.</p>
-            <p>Zet je een onderdeel uit, dan verdwijnen de knop bovenaan, de tegels en meldingen op het startscherm en de verwijzingen ernaar. <strong>Je gegevens blijven bewaard</strong>: zet je het weer aan, dan staat alles er nog. Let op: de afwezigheid van rechters houd je bij in de Werklastverdeling; staat die uit, dan verdwijnt ook de tegel Afwezigheden. Zonder Werkvoorraad komt de schrijfkast niet in de weekpost. De keuze hoort bij je databestand; gebruik je samen één bestand, dan geldt hij voor iedereen.</p>
+            <p>Zet je een onderdeel uit, dan verdwijnen de knop bovenaan, de tegels en meldingen op het startscherm en de verwijzingen ernaar. <strong>Je gegevens blijven bewaard</strong>: zet je het weer aan, dan staat alles er nog. Afwezigheid staat op de Personeelskaart en blijft dus altijd werken. Zonder Werkvoorraad komt de schrijfkast niet in de weekpost. De keuze hoort bij je databestand; gebruik je samen één bestand, dan geldt hij voor iedereen.</p>
             <p>Zo maak je het databestand aan:</p>
             <ol class="hdl-steps">
               <li><p>Klik in stap 1 van de rondleiding op <kbd>✨ Databestand aanmaken</kbd> (later kan het ook via de knop 📁 rechtsboven).</p></li>
@@ -11787,6 +11883,12 @@ document.addEventListener('keydown', function(e) {
             <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span><strong>FTE, vrijstelling of naam gewijzigd?</strong> Dat loopt vanzelf door naar de Werklastverdeling; je hoeft niets bij te werken. Op het tabblad Team van de Werklastverdeling zie je onderaan wie wel op de personeelskaart staat maar nog niet in de verdeling (met een knop om toe te voegen).</span></div>
           </div>
           <div class="hdl-card">
+            <h3>Afwezigheid</h3>
+            <p>Klik op <kbd>🏖</kbd> achter een teamlid. Vul <strong>van</strong> en <strong>tot en met</strong> in en klik op <kbd>+ Toevoegen</kbd>, of zet <strong>Nu afwezig</strong> aan als je de einddatum nog niet weet. In de lijst staat onder de naam wie nu afwezig is of binnen vier weken weggaat; het startscherm toont hetzelfde in de tegel <strong>🏖 Afwezigheden</strong>.</p>
+            <p>Gebruik je de Werklastverdeling, dan telt de afwezigheid daar vanzelf mee. Je kunt hetzelfde venster ook openen op het tabblad Team.</p>
+            <div class="hdl-tip"><span class="hdl-tip-icon">💡</span><span>Houd de omschrijving neutraal, bijvoorbeeld <em>vakantie</em> of <em>cursus</em>. Zet er geen medische gegevens in.</span></div>
+          </div>
+          <div class="hdl-card">
             <h3>Neventaken registreren</h3>
             <p>Voeg neventaken toe voor registratiedoeleinden. Als een neventaak FTE kost (bijv. 0,1 FTE), dan verlaagt dat de effectieve FTE — net als een vrijstelling, dus ook het evenredige aandeel in de werklastverdeling.</p>
             <p>Neventaken zonder FTE-aftrek (standaard: 0) worden alleen geregistreerd maar tellen niet mee in de capaciteitsberekening.</p>
@@ -11838,8 +11940,8 @@ document.addEventListener('keydown', function(e) {
           <div class="hdl-card">
             <h3>Afwezigheid en de evenredige verdeling</h3>
             <p><strong>Hoe het eerlijke aandeel wordt berekend.</strong> De verdeling kijkt naar de <strong>openstaande</strong> zaken. Elke zaak telt mee in de week waarin hij is toegedeeld. De punten van die week worden verdeeld over de rechters die toen in het handelsteam werkten, naar hun <strong>handel-FTE</strong>: de FTE min vrijstellingen en neventaken, maal het handelpercentage op de personeelskaart. Wie later is begonnen of vanaf een datum meer of minder is gaan werken, telt pas mee vanaf die datum.</p>
-            <p><strong>Afwezigheid.</strong> Op het tabblad <strong>Team</strong> voer je per rechter afwezigheidsperiodes in (begin- en einddatum), of je zet het vinkje <em>afwezig</em> (dat geldt vanaf het moment van aanvinken; bij uitvinken wordt het vanzelf een periode met datums). Een afwezigheid van <strong>minstens een hele week</strong> (5 werkdagen) verlaagt het eerlijke aandeel over die weken: wie terugkomt staat gewoon "rond" en hoeft niets in te halen. Kortere afwezigheid blijft zichtbaar maar verandert de verdeling niet. Wie vandaag afwezig is, staat wel in de ranglijst maar krijgt geen advies.</p>
-            <p><strong>Vooruitblik.</strong> Een zaak die je nu toedeelt, moet in de komende maanden gedaan worden. Daarom telt afwezigheid die nog moet komen ook al mee: wie in de vooruitblik (standaard <strong>5 maanden</strong>, in te stellen onder <strong>Instellingen</strong>) bijvoorbeeld 2 weken weg is, heeft ongeveer 10% minder tijd. Diens eerlijke aandeel is dan kleiner, de werklast (Pt/eFTE en het percentage in de ranglijst) stijgt en het advies gaat eerst naar anderen. Verleng je een afwezigheid, dan zie je dat meteen terug. Een vrije dag of een paar dagen verandert niets (minder dan een week telt niet mee), en het vinkje <em>afwezig</em> zonder einddatum telt niet vooruit. Op het tabblad Team zie je bij <kbd>📅 periodes</kbd> wat de afwezigheid nu doet; bij Pt/eFTE staat dan een 🏖. Zet de vooruitblik op 0 om dit uit te schakelen.</p>
+            <p><strong>Afwezigheid.</strong> Afwezigheid voer je in op de <strong>Personeelskaart</strong> met de knop <kbd>🏖</kbd>; op het tabblad <strong>Team</strong> opent de knop 🏖 hetzelfde venster. Je geeft periodes op (begin- en einddatum), of zet het vinkje <em>Nu afwezig</em> (dat geldt vanaf het moment van aanvinken; bij uitvinken wordt het vanzelf een periode met datums). Een afwezigheid van <strong>minstens een hele week</strong> (5 werkdagen) verlaagt het eerlijke aandeel over die weken: wie terugkomt staat gewoon "rond" en hoeft niets in te halen. Kortere afwezigheid blijft zichtbaar maar verandert de verdeling niet. Wie vandaag afwezig is, staat wel in de ranglijst maar krijgt geen advies.</p>
+            <p><strong>Vooruitblik.</strong> Een zaak die je nu toedeelt, moet in de komende maanden gedaan worden. Daarom telt afwezigheid die nog moet komen ook al mee: wie in de vooruitblik (standaard <strong>5 maanden</strong>, in te stellen onder <strong>Instellingen</strong>) bijvoorbeeld 2 weken weg is, heeft ongeveer 10% minder tijd. Diens eerlijke aandeel is dan kleiner, de werklast (Pt/eFTE en het percentage in de ranglijst) stijgt en het advies gaat eerst naar anderen. Verleng je een afwezigheid, dan zie je dat meteen terug. Een vrije dag of een paar dagen verandert niets (minder dan een week telt niet mee), en het vinkje <em>Nu afwezig</em> zonder einddatum telt niet vooruit. In het venster Afwezigheid zie je wat de afwezigheid nu doet; bij Pt/eFTE staat dan een 🏖. Zet de vooruitblik op 0 om dit uit te schakelen.</p>
             <p><strong>Zaken afsluiten verandert de stand.</strong> Omdat alleen openstaande zaken tellen, verschuiven de percentages als je een stapel zaken afsluit: wie veel heeft afgerond, komt lager te staan en krijgt de komende tijd weer wat meer. Dat is zo bedoeld — de verdeling gaat over de werkvoorraad van nu.</p>
             <p>Rechts in de ranglijst zie je per rechter de afwijking van zijn/haar eerlijke aandeel als <strong>percentage</strong> (vet), met de punten klein erachter. Het percentage vergelijk je direct met de <strong>marge</strong> (standaard ±15%, instelbaar bij Instellingen): daarboven kleurt de rij rood, daaronder groen — maar pas als het verschil ook minstens 1,5 punt is, zodat kleine schommelingen (bijvoorbeeld in de eerste weken) grijs blijven. De twee streepjes in het balkje markeren die marge. Bij rechters met nog weinig punten kan een klein verschil een hoog percentage geven; kijk dan ook naar de punten.</p>
             <p>Staat bij een rechter "telt mee vanaf" (de datum bij <em>Telt mee vanaf</em> op de personeelskaart), dan telt die pas mee vanaf die datum. Oudere zaken die hij of zij toch heeft (bijvoorbeeld overgenomen), tellen neutraal: niet mee als achterstand en niet als overbelasting.</p>
@@ -12126,6 +12228,15 @@ document.addEventListener('keydown', function(e) {
   </div>
 </div>
 
+<div id="afw-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:205;align-items:center;justify-content:center;" onclick="if(event.target===this)afwSluit()">
+  <div style="background:#fff;border-radius:14px;box-shadow:0 8px 40px rgba(0,0,0,0.22);max-width:440px;width:92vw;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="background:#292524;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:Georgia,serif;font-size:15px;font-weight:700;">🏖 Afwezigheid — <span id="afw-naam"></span></div>
+      <button onclick="afwSluit()" title="Sluiten" style="background:none;border:none;color:rgba(255,255,255,0.7);font-size:20px;cursor:pointer;padding:0 4px;line-height:1;">×</button>
+    </div>
+    <div id="afw-inhoud" style="overflow-y:auto;padding:16px 20px;"></div>
+  </div>
+</div>
 <div id="pk-detail-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;align-items:center;justify-content:center;" onclick="if(event.target===this)pkSluitDetail()">
   <div style="background:#fff;border-radius:14px;box-shadow:0 8px 40px rgba(0,0,0,0.22);max-width:480px;width:92vw;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;">
     <div style="background:#292524;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-radius:14px 14px 0 0;">
